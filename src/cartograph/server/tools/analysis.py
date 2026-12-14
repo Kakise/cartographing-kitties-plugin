@@ -99,7 +99,7 @@ def _traverse(
 
 
 @mcp.tool()
-def find_dependencies(
+async def find_dependencies(
     name: str,
     edge_kinds: list[str] | None = None,
     max_depth: int = 5,
@@ -122,7 +122,7 @@ def find_dependencies(
 
 
 @mcp.tool()
-def find_dependents(
+async def find_dependents(
     name: str,
     edge_kinds: list[str] | None = None,
     max_depth: int = 5,
@@ -150,7 +150,7 @@ def _is_file_path(entry: str) -> bool:
 
 
 @mcp.tool()
-def rank_nodes(
+async def rank_nodes(
     scope: list[str] | None = None,
     kind: str | None = None,
     limit: int = 20,

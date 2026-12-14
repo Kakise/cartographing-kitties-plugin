@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 from cartograph.compat import resolve_storage_paths
+from tests.stdio_harness import run_server as _run_server
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "sample_python_project"
 BENCHMARK_DIR = Path(__file__).parent / "fixtures" / "benchmark_project"
@@ -50,36 +48,6 @@ def _build_tool_call(request_id: int, tool_name: str, arguments: dict) -> str:
             "params": {"name": tool_name, "arguments": arguments},
         }
     )
-
-
-def _run_server(
-    messages: list[str],
-    project_root: str,
-    timeout: int = 30,
-    *,
-    storage_root: str | None = None,
-) -> list[dict]:
-    """Start the MCP server, send messages, and return parsed JSON-RPC responses."""
-    input_data = "\n".join(messages)
-    env = {**os.environ, "KITTY_PROJECT_ROOT": project_root}
-    if storage_root is not None:
-        env["KITTY_STORAGE_ROOT"] = storage_root
-
-    result = subprocess.run(
-        [sys.executable, "-m", "cartograph.server.main"],
-        input=input_data,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        env=env,
-    )
-
-    responses = []
-    for line in result.stdout.strip().splitlines():
-        line = line.strip()
-        if line:
-            responses.append(json.loads(line))
-    return responses
 
 
 def _get_response(responses: list[dict], request_id: int) -> dict:

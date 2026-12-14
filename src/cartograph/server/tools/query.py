@@ -56,7 +56,7 @@ def _gather_neighbors(
 
 
 @mcp.tool()
-def query_node(
+async def query_node(
     name: str,
     response_shape: str = "standard",
     token_budget: int | None = None,
@@ -102,7 +102,7 @@ def query_node(
 
 
 @mcp.tool()
-def batch_query_nodes(
+async def batch_query_nodes(
     names: list[str],
     include_neighbors: bool = True,
     response_shape: str = "standard",
@@ -169,7 +169,7 @@ def batch_query_nodes(
 
 
 @mcp.tool()
-def get_context_summary(
+async def get_context_summary(
     file_paths: list[str] | None = None,
     qualified_names: list[str] | None = None,
     include_edges: bool = False,
@@ -275,7 +275,7 @@ def get_context_summary(
 
 
 @mcp.tool()
-def search(
+async def search(
     query: str,
     kind: str | None = None,
     limit: int = 20,
@@ -323,7 +323,7 @@ def search(
 
 
 @mcp.tool()
-def get_file_structure(
+async def get_file_structure(
     file_path: str,
     response_shape: str = "standard",
     token_budget: int | None = None,

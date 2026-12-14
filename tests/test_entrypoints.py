@@ -151,9 +151,9 @@ class TestServerMainLifespan:
         original_main = sys.modules.get("__main__")
         fake_calls: list[str] = []
 
-        from mcp.server.fastmcp import FastMCP
+        from mcp.server.mcpserver import MCPServer
 
-        monkeypatch.setattr(FastMCP, "run", lambda self, transport: fake_calls.append(transport))
+        monkeypatch.setattr(MCPServer, "run", lambda self, transport: fake_calls.append(transport))
         sys.modules.pop("cartograph.server.main", None)
 
         try:

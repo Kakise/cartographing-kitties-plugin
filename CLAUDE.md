@@ -11,7 +11,7 @@ AST-powered codebase intelligence framework for AI coding agents.
 | Storage | `src/cartograph/storage/` | SQLite graph database with FTS5 search and recursive CTE traversal |
 | Annotation | `src/cartograph/annotation/` | LLM-driven semantic enrichment (summaries, tags, roles) |
 | Memory | `src/cartograph/memory/` | Litter-box (negative) and treat-box (positive) persistent memory |
-| MCP Server | `src/cartograph/server/` | FastMCP server — structural query, annotation, memory, and workflow tools |
+| MCP Server | `src/cartograph/server/` | MCPServer (`mcp` 2.x) — structural query, annotation, memory, and workflow tools |
 | Server Tools | `src/cartograph/server/tools/` | Tool implementations (index, query, analysis, annotate, memory, reactive) |
 | Server Prompts | `src/cartograph/server/prompts/` | Prompt implementations (explore, refactor, annotate) |
 | Web | `src/cartograph/web/` | Web-based graph viewer / browser UI |

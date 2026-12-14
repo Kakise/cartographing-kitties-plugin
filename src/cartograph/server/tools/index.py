@@ -8,7 +8,7 @@ from cartograph.server.main import get_context, get_store, mcp, set_last_diff
 
 
 @mcp.tool()
-def index_codebase(full: bool = False) -> dict[str, Any]:
+async def index_codebase(full: bool = False) -> dict[str, Any]:
     """Trigger structural indexing of the codebase.
 
     Args:
@@ -58,7 +58,7 @@ def index_codebase(full: bool = False) -> dict[str, Any]:
 
 
 @mcp.tool()
-def annotation_status() -> dict[str, Any]:
+async def annotation_status() -> dict[str, Any]:
     """Check annotation progress. Returns counts of pending/annotated/failed nodes."""
     store = get_store()
     if store is None:

@@ -56,7 +56,7 @@ def _load_tools() -> dict[str, list[dict[str, Any]]]:
     from cartograph.server.main import mcp
 
     grouped: dict[str, list[dict[str, Any]]] = {family: [] for family in FAMILY_ORDER}
-    for tool in mcp._tool_manager._tools.values():  # noqa: SLF001 - generator uses FastMCP registry.
+    for tool in mcp._tool_manager._tools.values():  # noqa: SLF001 - generator uses MCPServer registry.
         family = _tool_family(tool.fn.__module__)
         if family not in grouped:
             grouped[family] = []

@@ -9,7 +9,7 @@ from cartograph.server.main import get_context, get_store, mcp
 
 
 @mcp.tool()
-def add_litter_box_entry(
+async def add_litter_box_entry(
     category: str,
     description: str,
     context: str = "",
@@ -49,7 +49,7 @@ def add_litter_box_entry(
 
 
 @mcp.tool()
-def query_litter_box(
+async def query_litter_box(
     category: str | None = None,
     search: str | None = None,
     limit: int = 50,
@@ -100,7 +100,7 @@ def query_litter_box(
 
 
 @mcp.tool()
-def add_treat_box_entry(
+async def add_treat_box_entry(
     category: str,
     description: str,
     context: str = "",
@@ -140,7 +140,7 @@ def add_treat_box_entry(
 
 
 @mcp.tool()
-def query_treat_box(
+async def query_treat_box(
     category: str | None = None,
     search: str | None = None,
     limit: int = 50,
@@ -189,7 +189,7 @@ def query_treat_box(
 
 
 @mcp.tool()
-def get_agent_handoff(run_id: str) -> dict[str, Any]:
+async def get_agent_handoff(run_id: str) -> dict[str, Any]:
     """Fetch a persisted agent-handoff payload by its ``run_id``.
 
     Skills stage agent run results via the unified output contract; the

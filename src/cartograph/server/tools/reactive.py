@@ -17,7 +17,7 @@ def _entries(result: dict[str, Any], key: str) -> list[dict[str, Any]]:
 
 
 @mcp.tool()
-def graph_diff(
+async def graph_diff(
     file_paths: list[str] | None = None,
     include_edges: bool = True,
 ) -> dict[str, Any]:
@@ -95,7 +95,7 @@ def graph_diff(
 
 
 @mcp.tool()
-def validate_graph(
+async def validate_graph(
     scope: list[str] | None = None,
     checks: list[str] | None = None,
 ) -> dict[str, Any]:

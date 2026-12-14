@@ -1,12 +1,13 @@
 """Unit tests for the plan MCP tools (``cartograph.server.tools.plan``).
 
 The ``@mcp.tool()`` decorator returns the underlying function unchanged, so the
-tools are called directly here (the same convention used by
-``tests/test_tool_contracts.py`` and ``tests/test_server.py``).
+``async def`` tools are called directly here through ``asyncio.run`` (the same
+convention used by ``tests/test_tool_contracts.py`` and ``tests/test_server.py``).
 """
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -53,7 +54,7 @@ def plan_path(tmp_path: Path) -> Path:
 
 
 def test_plan_status_returns_rollup_and_units(plan_path: Path) -> None:
-    result = plan_status(str(plan_path))
+    result = asyncio.run(plan_status(str(plan_path)))
     assert result["status"] == "active"
     units = result["units"]
     assert len(units) == 2
@@ -65,7 +66,7 @@ def test_plan_status_returns_rollup_and_units(plan_path: Path) -> None:
 
 
 def test_plan_set_unit_state_flips_unit_and_persists(plan_path: Path) -> None:
-    result = plan_set_unit_state(str(plan_path), 1, "complete", "abc1234")
+    result = asyncio.run(plan_set_unit_state(str(plan_path), 1, "complete", "abc1234"))
     assert result["ok"] is True
 
     # Re-read from disk via the library — the change must be persisted.
@@ -75,14 +76,14 @@ def test_plan_set_unit_state_flips_unit_and_persists(plan_path: Path) -> None:
     assert unit_1.implemented_in == "abc1234"
 
     # And the tool's own status view reflects it.
-    status_view = plan_status(str(plan_path))
+    status_view = asyncio.run(plan_status(str(plan_path)))
     unit_1_view = next(u for u in status_view["units"] if u["id"] == 1)
     assert unit_1_view["state"] == "complete"
     assert unit_1_view["implemented_in"] == "abc1234"
 
 
 def test_plan_set_status_marks_plan_complete(plan_path: Path) -> None:
-    result = plan_set_status(str(plan_path), "complete", implemented_in="deadbee")
+    result = asyncio.run(plan_set_status(str(plan_path), "complete", implemented_in="deadbee"))
     assert result["ok"] is True
     reread = parse_plan(plan_path)
     assert reread.status == "complete"
@@ -90,7 +91,7 @@ def test_plan_set_status_marks_plan_complete(plan_path: Path) -> None:
 
 
 def test_plan_audit_single_plan_ok(plan_path: Path) -> None:
-    result = plan_audit(str(plan_path))
+    result = asyncio.run(plan_audit(str(plan_path)))
     assert result["ok"] is True
     assert result["errors"] == []
 
@@ -114,19 +115,19 @@ def test_plan_audit_reports_errors(tmp_path: Path) -> None:
         ),
         encoding="utf-8",
     )
-    result = plan_audit(str(bad))
+    result = asyncio.run(plan_audit(str(bad)))
     assert result["ok"] is False
     assert any("implemented_in" in err for err in result["errors"])
 
 
 def test_plan_create_writes_file_with_units(tmp_path: Path) -> None:
     target = tmp_path / "created.md"
-    result = plan_create(
+    result = asyncio.run(plan_create(
         str(target),
         "Created Plan",
         "feat",
         [{"id": 1, "title": "First"}, {"id": 2, "title": "Second"}],
-    )
+    ))
     assert result["ok"] is True
     assert target.exists()
     reread = parse_plan(target)

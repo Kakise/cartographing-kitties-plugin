@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
+from pathlib import Path
 
 from cartograph.server.main import mcp
+from tests.stdio_harness import run_server
 from cartograph.server.prompts.annotate import annotate_batch
 from cartograph.server.prompts.explore import explore_codebase
 from cartograph.server.prompts.refactor import plan_refactor
@@ -130,37 +130,26 @@ class TestPromptsCoexistWithTools:
 class TestStdioPromptDiscovery:
     """Verify prompts are discoverable over stdio transport."""
 
-    def test_prompts_list_returns_prompts_over_stdio(self):
+    def test_prompts_list_returns_prompts_over_stdio(self, tmp_path: Path):
         """Start the server as a subprocess and verify prompts/list returns all 3 prompts."""
-        handshake = "\n".join(
-            [
-                json.dumps(
-                    {
-                        "jsonrpc": "2.0",
-                        "id": 1,
-                        "method": "initialize",
-                        "params": {
-                            "protocolVersion": "2024-11-05",
-                            "capabilities": {},
-                            "clientInfo": {"name": "test", "version": "1.0"},
-                        },
-                    }
-                ),
-                json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
-                json.dumps({"jsonrpc": "2.0", "id": 2, "method": "prompts/list", "params": {}}),
-            ]
-        )
+        handshake = [
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2024-11-05",
+                        "capabilities": {},
+                        "clientInfo": {"name": "test", "version": "1.0"},
+                    },
+                }
+            ),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json.dumps({"jsonrpc": "2.0", "id": 2, "method": "prompts/list", "params": {}}),
+        ]
 
-        result = subprocess.run(
-            [sys.executable, "-m", "cartograph.server.main"],
-            input=handshake,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-
-        # Parse each JSON response line.
-        responses = [json.loads(line) for line in result.stdout.strip().splitlines()]
+        responses = run_server(handshake, project_root=tmp_path)
 
         # Find the prompts/list response.
         prompts_response = next(r for r in responses if r.get("id") == 2)

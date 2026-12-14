@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import threading
 import time
@@ -57,7 +58,7 @@ def annotated_store(indexed_store: GraphStore):
         litter_box_path=FIXTURE_DIR / ".pawprints" / "litter-box.md",
     )
 
-    pending = get_pending_annotations(batch_size=5)
+    pending = asyncio.run(get_pending_annotations(batch_size=5))
     annotations = [
         {
             "qualified_name": node["qualified_name"],
@@ -67,7 +68,7 @@ def annotated_store(indexed_store: GraphStore):
         }
         for node in pending["batch"]
     ]
-    submit_annotations(annotations)
+    asyncio.run(submit_annotations(annotations))
 
     server_main._store = None
     server_main._root = None

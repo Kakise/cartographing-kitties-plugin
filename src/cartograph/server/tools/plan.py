@@ -52,7 +52,7 @@ def _validation_failure(errors: list[str]) -> dict[str, Any]:
 
 
 @mcp.tool()
-def plan_create(path: str, title: str, type: str, units: list[dict]) -> dict:
+async def plan_create(path: str, title: str, type: str, units: list[dict]) -> dict:
     """Create a new plan document at *path* with *title*, *type*, and *units*.
 
     ``units`` is a list of dicts; each needs at least an ``id`` and ``title``
@@ -109,7 +109,7 @@ def plan_create(path: str, title: str, type: str, units: list[dict]) -> dict:
 
 
 @mcp.tool()
-def plan_status(path: str) -> dict:
+async def plan_status(path: str) -> dict:
     """Return the rollup status and per-unit states for the plan at *path*.
 
     Shape: ``{"status": <rollup>, "units": [{"id", "title", "state",
@@ -120,7 +120,7 @@ def plan_status(path: str) -> dict:
 
 
 @mcp.tool()
-def plan_set_unit_state(
+async def plan_set_unit_state(
     path: str,
     unit_id: int,
     state: str,
@@ -149,7 +149,7 @@ def plan_set_unit_state(
 
 
 @mcp.tool()
-def plan_set_status(
+async def plan_set_status(
     path: str,
     status: str,
     implemented_in: str | None = None,
@@ -183,7 +183,7 @@ def plan_set_status(
 
 
 @mcp.tool()
-def plan_audit(path: str | None = None) -> dict:
+async def plan_audit(path: str | None = None) -> dict:
     """Validate one plan (when *path* is given) or every plan under ``docs/plans/``.
 
     Returns ``{"ok": bool, "errors": [...]}`` where each error is a rendered

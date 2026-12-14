@@ -8,8 +8,9 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
+from cartograph import __version__
 from cartograph.compat import StoragePaths, resolve_storage_paths
 from cartograph.storage import GraphStore, create_connection
 
@@ -85,7 +86,7 @@ def set_last_diff(diff: dict[str, Any]) -> None:
 
 
 @asynccontextmanager
-async def lifespan(_server: FastMCP):
+async def lifespan(_server: MCPServer):
     """Open GraphStore on startup, close on shutdown."""
     paths = resolve_storage_paths()
 
@@ -100,8 +101,15 @@ async def lifespan(_server: FastMCP):
         clear_context()
 
 
-mcp = FastMCP("kitty", lifespan=lifespan)
+mcp = MCPServer("kitty", version=__version__, lifespan=lifespan)
 
+# Threading model (mcp 2.x): the SDK runs *synchronous* tool handlers on worker
+# threads, but every tool here shares the single SQLite connection that `lifespan`
+# opens on the event-loop thread (`check_same_thread=True`). Tool handlers are
+# therefore declared `async def` with synchronous bodies, so the SDK awaits them
+# inline on the loop thread — exactly how mcp 1.x ran them: one request at a time
+# against one connection. `tests/test_tool_contracts.py` asserts every registered
+# tool is async so a stray `def` cannot reintroduce a cross-thread SQLite crash.
 # When run via `python -m cartograph.server.main`, Python creates separate
 # `__main__` and `cartograph.server.main` module objects. Tool modules import
 # `from cartograph.server.main import mcp`, which would resolve to a different
@@ -127,7 +135,7 @@ _REGISTRATION_MODULES = (
 
 
 def register_mcp_modules() -> None:
-    """Import prompt and tool modules so decorators register with FastMCP."""
+    """Import prompt and tool modules so decorators register with the MCP server."""
     for module_name in _REGISTRATION_MODULES:
         import_module(module_name)
 

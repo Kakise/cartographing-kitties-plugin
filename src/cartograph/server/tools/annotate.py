@@ -10,7 +10,9 @@ from cartograph.server.tools.query import summarise_node
 
 
 @mcp.tool()
-def get_pending_annotations(batch_size: int = 10, retry_failed: bool = False) -> dict[str, Any]:
+async def get_pending_annotations(
+    batch_size: int = 10, retry_failed: bool = False
+) -> dict[str, Any]:
     """Get pending nodes with full context for annotation.
 
     Returns a batch of nodes with their source code, metadata, and neighbor
@@ -45,7 +47,7 @@ def get_pending_annotations(batch_size: int = 10, retry_failed: bool = False) ->
 
 
 @mcp.tool()
-def submit_annotations(annotations: list[Any]) -> dict[str, Any]:
+async def submit_annotations(annotations: list[Any]) -> dict[str, Any]:
     """Submit annotation results for pending nodes.
 
     Each annotation dict should have:
@@ -105,7 +107,9 @@ def submit_annotations(annotations: list[Any]) -> dict[str, Any]:
 
 
 @mcp.tool()
-def find_stale_annotations(file_paths: list[str] | None = None, limit: int = 50) -> dict[str, Any]:
+async def find_stale_annotations(
+    file_paths: list[str] | None = None, limit: int = 50
+) -> dict[str, Any]:
     """Find nodes whose code changed since they were annotated.
 
     A node is stale when its content_hash (set by the indexer) differs from
@@ -131,7 +135,7 @@ def find_stale_annotations(file_paths: list[str] | None = None, limit: int = 50)
 
 
 @mcp.tool()
-def find_low_quality_annotations(limit: int = 100) -> dict[str, Any]:
+async def find_low_quality_annotations(limit: int = 100) -> dict[str, Any]:
     """Find annotated nodes with placeholder or generic annotation quality.
 
     Args:
@@ -151,7 +155,7 @@ def find_low_quality_annotations(limit: int = 100) -> dict[str, Any]:
 
 
 @mcp.tool()
-def requeue_low_quality_annotations(dry_run: bool = True, limit: int = 100) -> dict[str, Any]:
+async def requeue_low_quality_annotations(dry_run: bool = True, limit: int = 100) -> dict[str, Any]:
     """Requeue low-quality annotations so the next annotation pass rewrites them.
 
     Args:
