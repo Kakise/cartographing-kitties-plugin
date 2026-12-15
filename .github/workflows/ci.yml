@@ -130,30 +130,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Validate plugin.json
-        run: python -c "import json, sys; d=json.load(open('plugins/kitty/.claude-plugin/plugin.json')); assert 'name' in d; assert 'mcpServers' in d; print('plugin.json valid')"
-
-      - name: Validate marketplace.json
-        run: python -c "import json, sys; d=json.load(open('.claude-plugin/marketplace.json')); assert 'name' in d; assert 'plugins' in d; print('marketplace.json valid')"
-
-      - name: Validate skill files exist
+      - name: Validate Claude marketplace and plugin directory
+        env:
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
         run: |
-          count=$(find plugins/kitty/skills -mindepth 1 -maxdepth 1 -type d -exec test -f {}/SKILL.md \; -print | wc -l | tr -d ' ')
-          echo "Found $count skills"
-          if [ "$count" -lt 10 ]; then
-            echo "ERROR: Expected at least 10 skills, found $count"
-            find plugins/kitty/skills -mindepth 1 -maxdepth 1 -type d | sort
-            exit 1
-          fi
-          echo "All skill files present"
+          npx --yes @anthropic-ai/claude-code@2.1.345 plugin validate . --strict
+          npx --yes @anthropic-ai/claude-code@2.1.345 plugin validate ./plugins/kitty --strict --profile directory
 
-      - name: Validate agent files exist
+      - name: Check Codex discovery in an empty profile
+        env:
+          CODEX_HOME: ${{ runner.temp }}/codex-kitty
         run: |
-          count=$(find plugins/kitty/agents -name '*.md' -type f | wc -l | tr -d ' ')
-          echo "Found $count agents"
-          if [ "$count" -lt 7 ]; then
-            echo "ERROR: Expected at least 7 agents, found $count"
-            find plugins/kitty/agents -name '*.md' -type f | sort
-            exit 1
-          fi
-          echo "All agent files present"
+          mkdir -p "$CODEX_HOME"
+          codex_cli() { npx --yes @openai/codex@0.167.0 "$@"; }
+          codex_cli plugin marketplace add . --json
+          codex_cli plugin add kitty@cartographing-kittens --json \
+            | jq -e --arg version "$(jq -r .version plugins/kitty/plugin.json)" '.version == $version'
+          codex_cli mcp list --json \
+            | jq -e 'length == 1 and .[0].name == "kitty" and .[0].transport.command == "uvx"'

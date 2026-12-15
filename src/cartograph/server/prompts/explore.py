@@ -5,7 +5,7 @@ from __future__ import annotations
 from cartograph.server.main import mcp
 
 
-@mcp.prompt()
+@mcp.prompt(title="Explore a project")
 def explore_codebase(focus: str = "") -> str:
     """Guide an agent through exploring and understanding a codebase."""
     focus_instruction = ""
@@ -17,8 +17,8 @@ def explore_codebase(focus: str = "") -> str:
         )
     else:
         focus_instruction = (
-            "\n2. Call get_file_structure to see the top-level layout "
-            "of the project and identify key modules."
+            "\n2. Call rank_nodes to identify important symbols, then use "
+            "get_file_structure with a file_path from the results."
         )
 
     return (

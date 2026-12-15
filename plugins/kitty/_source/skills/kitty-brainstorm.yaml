@@ -1,17 +1,12 @@
 directory: kitty-brainstorm
 frontmatter:
   name: kitty-brainstorm
-  description: |
-    Explore requirements and approaches through Cartographing Kittens-powered codebase understanding. Use when starting a new feature, exploring what to build, gathering requirements, or when the user says "let's brainstorm", "what should we build", "help me think through". Uses inline-first research and optional delegation when the runtime supports it cleanly. Requires the Cartographing Kittens MCP server (`uvx cartographing-kittens`).
+  description: Explore a feature idea, compare approaches against the codebase and write requirements
+    before planning implementation.
+  compatibility: Requires the Cartographing Kittens MCP server (kitty, version 3.x).
   argument-hint: '[feature or problem description]'
-  paths:
-  - docs/brainstorms/*.md
-  - src/**
-  - lib/**
   allowed-tools:
   - Read
-  - Edit
-  - Write
   - Grep
   - Glob
   - mcp__plugin_kitty_kitty__query_node
@@ -23,20 +18,19 @@ frontmatter:
   - mcp__plugin_kitty_kitty__annotation_status
   - mcp__plugin_kitty_kitty__query_litter_box
   - mcp__plugin_kitty_kitty__query_treat_box
-  - mcp__plugin_kitty_kitty__index_codebase
   metadata:
-    short-description: Gather requirements for a feature using graph-powered codebase research.
-  requires:
-    mcp_servers:
-    - kitty
-entry_self_check: "required — attaches the run journal and confirms there is a topic to explore"
-orchestration_script: kitty/references/workflows/brainstorm.orch.js
-dispatch_policy: kitty/references/dispatch-policy.md
+    short-description: Turn an idea into requirements.
+entry_self_check: required — attaches the run journal and confirms there is a topic to explore
+orchestration_script: ../kitty/references/workflows/brainstorm.orch.js
+dispatch_policy: ../kitty/references/dispatch-policy.md
 body: |
   # Cartographing Kittens: Brainstorm
 
+  Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
+  Verify the intended worktree and reuse the initial index result for this phase.
+
   Explore **WHAT** to build through dialogue and Cartographing Kittens-powered codebase analysis.
-  Produces a requirements document that feeds into `kitty:plan`.
+  Produces a requirements document that feeds into `kitty-plan`.
 
   <!-- entry-self-check -->
   ## Entry self-check (run first)
@@ -49,11 +43,11 @@ body: |
   - **Attach the run journal.** Lazily create/attach `.pawprints/runs/<run-id>/` if the
     conductor did not.
 
-  ## Runtime Posture
-
-  This workflow is **inline-first**. The orchestrator gathers graph context and can complete the
-  brainstorm without delegating. If the active runtime supports delegation cleanly, the preserved
-  framework subagents may be used as an optimization, not as a requirement.
+  Run the steps inline on any host. In Codex, skip Workflow scripts and apply
+  their checks inline. In Claude Code, use the referenced scripts only when
+  delegating. Keep all MCP calls in the main conversation. For interactive
+  decisions use `AskUserQuestion` when available or ask the user directly.
+  All relative links resolve from this skill directory.
 
   ## Workflow
 
@@ -63,7 +57,7 @@ body: |
   2. If `$ARGUMENTS` is provided, use it as the feature description
   3. If no arguments, ask the user in plain text: "What problem are you trying to
      solve or what feature are you considering?" This is the documented free-form
-     exception in `kitty/references/ask-user-protocol.md` (no enumerable options
+     exception in `../kitty/references/ask-user-protocol.md` (no enumerable options
      exist before research). Any follow-up refinement of the description must use
      `AskUserQuestion`.
   4. Query memory for the topic using `query_litter_box(limit=20)` and `query_treat_box(limit=20)`,
@@ -86,68 +80,20 @@ body: |
 
   6. **Dependent context** — Call `find_dependents(name=target, max_depth=2)` for each key symbol. Understand who depends on the feature area (scope implications — changes here ripple outward).
 
-  **Format the context as structured text:**
-
-  ```
-  ## Subgraph Context
-
-  ### Annotation Status
-  - Total nodes: N
-  - Annotated: N (X%)
-  - Pending: N
-
-  ### Memory Context
-  - Litter lessons to avoid:
-    - [category] description — context
-  - Treat lessons to preserve:
-    - [category] description — context
-  - Memory gaps:
-    - No relevant entries found for [term]
-
-  ### Target Nodes (from search)
-  - `qualified::name` — kind: X, role: Y, tags: [a, b], summary: "..."
-    File: path/to/file.py
-  - ...
-
-  ### File Structures
-  #### path/to/file.py
-  - `module::Class` (class) — role: Y, summary: "..."
-    - `module::Class::method` (method) — role: Y, summary: "..."
-  - ...
-
-  ### Key Symbol Details
-  #### `qualified::name`
-  - Kind: X, Role: Y, Tags: [a, b]
-  - Summary: "..."
-  - Neighbors:
-    - calls -> `other::symbol` (role: Z)
-    - imports -> `another::module` (role: W)
-
-  ### Edges Between Target Nodes
-  | Source | Target | Edge Kind |
-  |---|---|---|
-  | module::func_a | module::func_b | calls |
-
-  ### Dependencies (what target area depends on)
-  #### `qualified::name`
-  - Depth 1: `dep::symbol` (kind, role)
-  - Depth 2: `dep::dep::symbol` (kind, role)
-
-  ### Dependents (what depends on target area)
-  #### `qualified::name`
-  - Depth 1: `consumer::symbol` (kind, role)
-  - Depth 2: `consumer::consumer::symbol` (kind, role)
-  ```
+  Use [the context format](../kitty/references/subgraph-context-format.md).
+  Record annotation coverage, memory lessons and gaps, qualified names, source
+  paths, roles, tags and summaries, then group edges and neighbors by depth.
+  Start with compact responses and expand only the relevant nodes.
 
   Research fan-out (`brainstorm.orch.js`):
 
   The orchestrator writes the subgraph context as the Context Bundle
-  ([`kitty/references/bundle-format.md`](kitty/references/bundle-format.md)) and dispatches the
+  ([`../kitty/references/bundle-format.md`](../kitty/references/bundle-format.md)) and dispatches the
   parallel research swarm via
-  [`kitty/references/workflows/brainstorm.orch.js`](kitty/references/workflows/brainstorm.orch.js):
+  [`../kitty/references/workflows/brainstorm.orch.js`](../kitty/references/workflows/brainstorm.orch.js):
   the consolidated `librarian-kitten` runs under two lenses in parallel, each reading one bundle
   section with its injected lens prompt and tiered per
-  [`kitty/references/dispatch-policy.md`](kitty/references/dispatch-policy.md):
+  [`../kitty/references/dispatch-policy.md`](../kitty/references/dispatch-policy.md):
 
   - **architecture lens** — architecture, technology stack, module organization.
   - **pattern lens** — existing patterns relevant to the feature area.
@@ -164,7 +110,7 @@ body: |
 
   Use research findings to ask targeted questions. Each question must be issued via
   `AskUserQuestion` with 2-4 options derived from the research (not invented).
-  Follow `kitty/references/ask-user-protocol.md` — recommended option first with
+  Follow `../kitty/references/ask-user-protocol.md` — recommended option first with
   the `(Recommended)` suffix, header ≤ 12 chars, single-select unless choices are
   truly non-exclusive.
 
@@ -192,7 +138,7 @@ body: |
   If a follow-up cannot be enumerated as 2-4 options, fall back to a free-form
   plain-text question per `ask-user-protocol.md`.
 
-  **Pipeline mode:** If invoked from `kitty:lfg` or another orchestrator, skip the
+  **Pipeline mode:** If invoked from `kitty-lfg` or another orchestrator, skip the
   `AskUserQuestion` calls. Infer requirements from the feature description and
   research findings, picking the recommended option silently for each category.
 
@@ -241,14 +187,14 @@ body: |
 
   **Interactive mode:** Issue a single `AskUserQuestion` (single-select, header
   `"Brainstorm"`) with the recommended option first. Follow
-  `kitty/references/ask-user-protocol.md`:
+  `../kitty/references/ask-user-protocol.md`:
 
   ```yaml
   question: "What would you like to do next with this requirements doc?"
   header: "Brainstorm"
   multiSelect: false
   options:
-    - label: "Run kitty:plan (Recommended)"
+    - label: "Run kitty-plan (Recommended)"
       description: "Turn the requirements into an actionable implementation plan now."
     - label: "Open in editor"
       description: "Read or refine the requirements locally before planning."
@@ -263,5 +209,5 @@ body: |
   - Must not assume a blocking-question tool or a plugin-backed agent registry.
   - Must query litter/treat memory and include relevant lessons in Codebase Context.
   - Must issue every interactive prompt via `AskUserQuestion` per
-    `kitty/references/ask-user-protocol.md`, except for the single free-form
+    `../kitty/references/ask-user-protocol.md`, except for the single free-form
     feature-description question in Phase 1 step 3.

@@ -106,3 +106,18 @@ class TestResolveStoragePaths:
         derived = derive_project_storage_dir(project_root, storage_root)
 
         assert derived.name.startswith("project-")
+
+
+def test_workspace_environment_precedence(tmp_path: Path, monkeypatch) -> None:
+    from cartograph.compat import resolve_project_root
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("KITTY_PROJECT_ROOT", "${CLAUDE_PROJECT_DIR}")
+    monkeypatch.setenv("CARTOGRAPH_PROJECT_ROOT", " ")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path / "workspace"))
+    assert resolve_project_root() == tmp_path / "workspace"
+    monkeypatch.setenv("CARTOGRAPH_PROJECT_ROOT", str(tmp_path / "legacy"))
+    assert resolve_project_root() == tmp_path / "legacy"
+    monkeypatch.setenv("KITTY_PROJECT_ROOT", str(tmp_path / "explicit"))
+    assert resolve_project_root() == tmp_path / "explicit"
+    assert resolve_project_root(tmp_path) == tmp_path

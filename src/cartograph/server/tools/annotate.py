@@ -5,14 +5,15 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any, cast
 
-from cartograph.server.main import get_context, get_store, mcp
+from cartograph.server import replies
+from cartograph.server.main import READ, UPDATE, get_context, get_store, mcp
 from cartograph.server.tools.query import summarise_node
 
 
-@mcp.tool()
+@mcp.tool(title="Read source awaiting annotation", annotations=READ)
 async def get_pending_annotations(
     batch_size: int = 10, retry_failed: bool = False
-) -> dict[str, Any]:
+) -> replies.AnnotationBatch:
     """Get pending nodes with full context for annotation.
 
     Returns a batch of nodes with their source code, metadata, and neighbor
@@ -46,8 +47,8 @@ async def get_pending_annotations(
     }
 
 
-@mcp.tool()
-async def submit_annotations(annotations: list[Any]) -> dict[str, Any]:
+@mcp.tool(title="Save annotations", annotations=UPDATE)
+async def submit_annotations(annotations: list[Any]) -> replies.Submission:
     """Submit annotation results for pending nodes.
 
     Each annotation dict should have:
@@ -106,10 +107,10 @@ async def submit_annotations(annotations: list[Any]) -> dict[str, Any]:
     }
 
 
-@mcp.tool()
+@mcp.tool(title="Find outdated annotations", annotations=READ)
 async def find_stale_annotations(
     file_paths: list[str] | None = None, limit: int = 50
-) -> dict[str, Any]:
+) -> replies.Stale:
     """Find nodes whose code changed since they were annotated.
 
     A node is stale when its content_hash (set by the indexer) differs from
@@ -134,8 +135,8 @@ async def find_stale_annotations(
     }
 
 
-@mcp.tool()
-async def find_low_quality_annotations(limit: int = 100) -> dict[str, Any]:
+@mcp.tool(title="Check annotation quality", annotations=READ)
+async def find_low_quality_annotations(limit: int = 100) -> replies.Quality:
     """Find annotated nodes with placeholder or generic annotation quality.
 
     Args:
@@ -154,8 +155,10 @@ async def find_low_quality_annotations(limit: int = 100) -> dict[str, Any]:
     return {"count": len(nodes), "low_quality_nodes": nodes}
 
 
-@mcp.tool()
-async def requeue_low_quality_annotations(dry_run: bool = True, limit: int = 100) -> dict[str, Any]:
+@mcp.tool(title="Requeue weak annotations", annotations=UPDATE)
+async def requeue_low_quality_annotations(
+    dry_run: bool = True, limit: int = 100
+) -> replies.Requeue:
     """Requeue low-quality annotations so the next annotation pass rewrites them.
 
     Args:
@@ -171,4 +174,4 @@ async def requeue_low_quality_annotations(dry_run: bool = True, limit: int = 100
 
     from cartograph.annotation.quality import requeue_low_quality
 
-    return requeue_low_quality(store, dry_run=dry_run, limit=limit).to_dict()
+    return replies.Requeue(**requeue_low_quality(store, dry_run=dry_run, limit=limit).to_dict())

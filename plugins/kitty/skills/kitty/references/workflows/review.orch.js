@@ -35,7 +35,7 @@ const REVIEW_SCHEMA = {
 }
 const VERIFY_SCHEMA = {
   type: 'object',
-  required: ['status', 'real'],
+  required: ['status'],
   additionalProperties: true,
   properties: {
     status: { type: 'string', enum: ['ok', 'bundle_unreadable', 'needs_more_context'] },
@@ -49,13 +49,14 @@ const VERIFY_SCHEMA = {
 const MAX_ATTEMPTS = 2
 const makeLedger = (its) => its.map((it) => ({ id: it.id, status: 'pending', attempts: 0 }))
 const entryFor = (ledger, id) => ledger.find((e) => e.id === id)
-// A return fails if it is null/empty, throws, or has a non-ok status. `requiredKey`
-// demands a shape field (the reviewer's findings array) so a schema-invalid/empty
-// return counts as failed, not silently accepted (§6).
-function isOkReturn(r, requiredKey) {
-  if (!r || typeof r !== 'object' || Object.keys(r).length === 0) return false
-  if (r.status && r.status !== 'ok') return false
-  return !(requiredKey && r[requiredKey] === undefined)
+// Only the conductor can enrich the bundle. Keep requests for it and stop retrying.
+function failure(r) {
+  if (r?.status !== 'needs_more_context') return { status: 'failed' }
+  const requests = Array.isArray(r.needs_more_context) ? r.needs_more_context : []
+  return { status: 'needs_context', summary: r.summary, needs_more_context: requests }
+}
+function isOkReturn(r) {
+  return r?.status === 'ok' && Array.isArray(r.findings_or_observations)
 }
 
 // ── dimension → agentType mapping ──
@@ -109,43 +110,40 @@ async function verifyFindings(dim, findings) {
       ).then((v) => ({ f, v })).catch(() => ({ f, v: null })),
     ),
   )
-  // Keep a high-severity finding only if its verifier survives and confirms real === true.
+  const gaps = verdicts.map((o) => o?.v).filter((v) => v?.status === 'needs_more_context')
+  if (gaps.length) return {
+    status: 'needs_more_context',
+    summary: gaps.map((v) => v.summary).filter(Boolean).join(' '),
+    needs_more_context: gaps.flatMap((v) => failure(v).needs_more_context),
+  }
   const survived = []
   for (const outcome of verdicts) {
-    if (!outcome) continue
-    const { f, v } = outcome
-    if (isOkReturn(v) && v.real === true) survived.push(f)
+    const verdict = outcome?.v
+    if (verdict?.status !== 'ok' || typeof verdict.real !== 'boolean') {
+      throw new Error('incomplete verification')
+    }
+    if (verdict.real) survived.push(outcome.f)
   }
-  return low.concat(survived)
+  return { status: 'ok', findings_or_observations: low.concat(survived) }
 }
 
 // ── dispatch one dimension end-to-end (review → verify), recording the ledger ──
 async function runDimension(item) {
   const entry = entryFor(ledger, item.id)
   entry.attempts += 1
-  let stage1
+  let result
   try {
-    stage1 = await review(item)
+    result = (await review(item)).result
+    if (isOkReturn(result)) result = await verifyFindings(item.id, result.findings_or_observations)
   } catch (_e) {
-    stage1 = { dim: item.id, result: null }
+    result = null
   }
-  const r1 = stage1 && stage1.result
-  if (!isOkReturn(r1, 'findings_or_observations')) {
-    entry.status = (r1 && r1.status === 'needs_more_context') ? 'needs_context' : 'failed'
-    return { dim: item.id, findings: [] }
-  }
-  const raw = Array.isArray(stage1.result.findings_or_observations)
-    ? stage1.result.findings_or_observations
-    : []
-  let kept = []
-  try {
-    kept = await verifyFindings(item.id, raw)
-  } catch (_e) {
-    entry.status = 'failed'
+  if (!isOkReturn(result)) {
+    Object.assign(entry, failure(result))
     return { dim: item.id, findings: [] }
   }
   entry.status = 'done'
-  return { dim: item.id, findings: kept }
+  return { dim: item.id, findings: result.findings_or_observations }
 }
 
 phase('Review')
@@ -158,16 +156,16 @@ for (let i = 0; i < items.length; i += 1) {
   }
 }
 
-// ── re-dispatch non-done items, bounded by MAX_ATTEMPTS (spec §6) ──
+// ── re-dispatch failed items, bounded by MAX_ATTEMPTS (spec §6) ──
 function pending() {
   return items.filter((it) => {
     const e = entryFor(ledger, it.id)
-    return e.status !== 'done' && e.attempts < MAX_ATTEMPTS
+    return e.status === 'failed' && e.attempts < MAX_ATTEMPTS
   })
 }
 let toRetry = pending()
 while (toRetry.length > 0) {
-  log(`re-dispatching ${toRetry.length} failed/needs_context dimension(s)`)
+  log(`re-dispatching ${toRetry.length} failed dimension(s)`)
   const redone = await parallel(toRetry.map((it) => () => runDimension(it).catch(() => null)))
   redone.forEach((r, i) => {
     if (r && Array.isArray(r.findings)) {

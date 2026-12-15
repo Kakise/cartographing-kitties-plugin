@@ -12,64 +12,34 @@ import hashlib
 import os
 import re
 import tempfile
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, get_args
+from typing import Any
 
 import yaml
 
-PlanStatus = Literal[
-    "draft",
-    "active",
-    "in_progress",
-    "complete",
-    "superseded",
-    "abandoned",
-]
-UnitState = Literal["pending", "in_progress", "complete", "skipped"]
-
-PLAN_STATUSES: tuple[PlanStatus, ...] = get_args(PlanStatus)
-UNIT_STATES: tuple[UnitState, ...] = get_args(UnitState)
-
-
-@dataclass
-class Unit:
-    id: int
-    title: str
-    state: UnitState = "pending"
-    implemented_in: str | None = None
-    skipped_reason: str | None = None
-
-
-@dataclass
-class Plan:
-    path: Path
-    title: str
-    type: str
-    status: PlanStatus
-    date: str
-    origin: str | None = None
-    parent: str | None = None
-    implemented_in: str | None = None
-    superseded_by: str | None = None
-    abandoned_reason: str | None = None
-    verifies: list[str] = field(default_factory=list)
-    aggregates: list[str] = field(default_factory=list)
-    supersedes: str | None = None
-    plans: list[str] = field(default_factory=list)
-    units: list[Unit] = field(default_factory=list)
-    extra_frontmatter: dict[str, Any] = field(default_factory=dict)
-    body: str = ""
-
-
-@dataclass
-class ValidationError:
-    path: Path
-    message: str
-
-    def __str__(self) -> str:
-        return f"{self.path}: {self.message}"
-
+from cartograph.planning.lifecycle import (
+    PLAN_STATUSES,
+    UNIT_STATES,
+    Plan,
+    PlanStatus,
+    Unit,
+    UnitState,
+)
+from cartograph.planning.lifecycle import (
+    ValidationError as ValidationError,
+)
+from cartograph.planning.lifecycle import (
+    compute_rollup as compute_rollup,
+)
+from cartograph.planning.lifecycle import (
+    set_plan_status as set_plan_status,
+)
+from cartograph.planning.lifecycle import (
+    set_unit_state as set_unit_state,
+)
+from cartograph.planning.lifecycle import (
+    validate as validate,
+)
 
 _KNOWN_FRONTMATTER_KEYS = {
     "title",
@@ -178,133 +148,6 @@ def serialize_plan(plan: Plan) -> str:
     ).rstrip()
     body = _apply_unit_states_to_body(plan.body, plan.units)
     return f"---\n{yaml_text}\n---\n{body}"
-
-
-def compute_rollup(units: list[Unit]) -> PlanStatus:
-    if not units:
-        return "active"
-    states = [u.state for u in units]
-    if all(s in ("complete", "skipped") for s in states) and any(s == "complete" for s in states):
-        return "complete"
-    if all(s == "skipped" for s in states):
-        return "complete"
-    if any(s in ("in_progress", "complete") for s in states):
-        return "in_progress"
-    return "active"
-
-
-def validate(plan: Plan) -> list[ValidationError]:
-    errors: list[ValidationError] = []
-    if plan.status not in PLAN_STATUSES:
-        errors.append(ValidationError(plan.path, f"invalid plan status: {plan.status!r}"))
-
-    if plan.status == "complete" and not plan.implemented_in:
-        errors.append(ValidationError(plan.path, "status=complete requires implemented_in"))
-    if plan.status == "superseded" and not plan.superseded_by:
-        errors.append(ValidationError(plan.path, "status=superseded requires superseded_by"))
-    if plan.status == "abandoned" and not plan.abandoned_reason:
-        errors.append(ValidationError(plan.path, "status=abandoned requires abandoned_reason"))
-
-    seen_ids: set[int] = set()
-    for unit in plan.units:
-        if unit.state not in UNIT_STATES:
-            errors.append(
-                ValidationError(plan.path, f"unit {unit.id}: invalid state {unit.state!r}")
-            )
-        if unit.id in seen_ids:
-            errors.append(ValidationError(plan.path, f"duplicate unit id: {unit.id}"))
-        seen_ids.add(unit.id)
-        if unit.state == "skipped" and not unit.skipped_reason:
-            errors.append(
-                ValidationError(plan.path, f"unit {unit.id}: state=skipped requires a reason")
-            )
-
-    rollup = compute_rollup(plan.units)
-    if plan.status not in ("superseded", "abandoned", "draft"):
-        if plan.units and plan.status != rollup:
-            errors.append(
-                ValidationError(
-                    plan.path,
-                    f"plan status={plan.status} disagrees with rollup={rollup}",
-                )
-            )
-    return errors
-
-
-def set_unit_state(
-    plan: Plan,
-    unit_id: int,
-    state: UnitState,
-    *,
-    implemented_in: str | None = None,
-    commit: str | None = None,
-    skipped_reason: str | None = None,
-) -> None:
-    # ``commit`` is an alias for ``implemented_in`` matching the CLI/MCP surface
-    # (``--commit`` flag / ``commit`` tool arg). ``implemented_in`` wins if both
-    # are supplied so existing callers keep their behavior.
-    if implemented_in is None:
-        implemented_in = commit
-    if state not in UNIT_STATES:
-        raise ValueError(f"invalid unit state: {state!r}")
-    target: Unit | None = None
-    for unit in plan.units:
-        if unit.id == unit_id:
-            target = unit
-            break
-    if target is None:
-        raise ValueError(f"unit {unit_id} not found in plan {plan.path}")
-
-    target.state = state
-    if state == "complete":
-        if implemented_in is not None:
-            target.implemented_in = implemented_in
-    elif state != "skipped":
-        target.implemented_in = None
-
-    if state == "skipped":
-        if skipped_reason is not None:
-            target.skipped_reason = skipped_reason
-    else:
-        target.skipped_reason = None
-
-    if plan.status not in ("superseded", "abandoned", "draft"):
-        plan.status = compute_rollup(plan.units)
-
-
-def set_plan_status(
-    plan: Plan,
-    status: PlanStatus,
-    *,
-    implemented_in: str | None = None,
-    superseded_by: str | None = None,
-    abandoned_reason: str | None = None,
-) -> None:
-    if status not in PLAN_STATUSES:
-        raise ValueError(f"invalid plan status: {status!r}")
-    plan.status = status
-    if status == "complete":
-        if implemented_in is not None:
-            plan.implemented_in = implemented_in
-        for unit in plan.units:
-            if unit.state in ("pending", "in_progress"):
-                unit.state = "complete"
-                if implemented_in is not None and not unit.implemented_in:
-                    unit.implemented_in = implemented_in
-    else:
-        plan.implemented_in = None
-
-    if status == "superseded":
-        if superseded_by is not None:
-            plan.superseded_by = superseded_by
-    else:
-        plan.superseded_by = None
-
-    if status == "abandoned":
-        if abandoned_reason is not None:
-            plan.abandoned_reason = abandoned_reason
-    else:
-        plan.abandoned_reason = None
 
 
 def _parse_units(body: str, frontmatter_units: Any) -> list[Unit]:
@@ -519,25 +362,33 @@ class PlanConflictError(RuntimeError):
     """Raised when a plan file changed between parse and write."""
 
 
-def write_plan_atomic(path: Path, plan: Plan, expected_hash: str | None = None) -> None:
+def write_plan_atomic(
+    path: Path, plan: Plan, expected_hash: str | None = None, *, create_only: bool = False
+) -> None:
     """Serialize *plan* and replace *path* atomically.
 
-    When *expected_hash* is provided and the file exists, the on-disk content's
+    When *expected_hash* is provided the file must still exist and its content's
     sha256 is checked against it first; a mismatch raises
     :class:`PlanConflictError` (optimistic concurrency guard). The new content
     is written to a temp file in the same directory, then ``os.replace`` swaps
     it into place so readers never observe a partial write.
     """
-    if expected_hash is not None and path.exists():
-        current = hashlib.sha256(path.read_bytes()).hexdigest()
-        if current != expected_hash:
-            raise PlanConflictError(f"{path} changed since parse; aborting write")
     text = serialize_plan(plan)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(text)
-        os.replace(tmp, path)
+        if create_only:
+            # Linking publishes the complete file only if no concurrent creator won.
+            os.link(tmp, path)
+        else:
+            if expected_hash is not None:
+                if (
+                    not path.exists()
+                    or hashlib.sha256(path.read_bytes()).hexdigest() != expected_hash
+                ):
+                    raise PlanConflictError(f"{path} changed since parse, aborting write")
+            os.replace(tmp, path)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)

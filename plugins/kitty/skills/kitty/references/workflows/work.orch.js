@@ -39,7 +39,7 @@ const IMPLEMENT_SCHEMA = {
 }
 const GATE_SCHEMA = {
   type: 'object',
-  required: ['status', 'verdict', 'findings_or_observations'],
+  required: ['status', 'findings_or_observations'],
   additionalProperties: true,
   properties: {
     status: { type: 'string', enum: ['ok', 'bundle_unreadable', 'needs_more_context'] },
@@ -54,17 +54,18 @@ const GATE_SCHEMA = {
 const MAX_ATTEMPTS = 2
 const makeLedger = (its) => its.map((it) => ({ id: it.id, status: 'pending', attempts: 0 }))
 const entryFor = (ledger, id) => ledger.find((e) => e.id === id)
-// A return fails if it is null/empty, throws, or has a non-ok status. `requiredKey`
-// demands a shape field so a schema-invalid/empty return counts as failed, not silently
-// accepted (§6).
-function isOkReturn(r, requiredKey) {
-  if (!r || typeof r !== 'object' || Object.keys(r).length === 0) return false
-  if (r.status && r.status !== 'ok') return false
-  return !(requiredKey && r[requiredKey] === undefined)
+// Only the conductor can enrich the bundle. Keep requests for it and stop retrying.
+function failure(r) {
+  if (r?.status !== 'needs_more_context') return { status: 'failed' }
+  const requests = Array.isArray(r.needs_more_context) ? r.needs_more_context : []
+  return { status: 'needs_context', summary: r.summary, needs_more_context: requests }
+}
+function isOkReturn(r) {
+  return r?.status === 'ok' && Array.isArray(r.findings_or_observations)
 }
 
 // ── agentType mapping ──
-const IMPL_AGENT = 'kitty:librarian-kitten'
+// Implementation uses the host's default worker. The librarian is read-only.
 const GATE_AGENT = {
   'spec-compliance': 'kitty:expert-kitten-correctness',
   'code-quality': 'kitty:expert-kitten-structure',
@@ -94,7 +95,7 @@ async function implement(item) {
       + 'the produced-code soft cap (300 lines/file); surface any unavoidable seam instead '
       + 'of silently exceeding it. Return an envelope per references/agent-output-contract.md '
       + '(status + findings_or_observations[] of { file, change_summary, lines_touched }).',
-    { label: `implement:${id}`, phase: 'Implement', schema: IMPLEMENT_SCHEMA, agentType: IMPL_AGENT, ...tier },
+    { label: `implement:${id}`, phase: 'Implement', schema: IMPLEMENT_SCHEMA, ...tier },
   )
   return { id, result: r }
 }
@@ -109,20 +110,19 @@ async function runItem(item) {
   } catch (_e) {
     r = null
   }
-  if (!isOkReturn(r, 'findings_or_observations')) {
-    entry.status = (r && r.status === 'needs_more_context') ? 'needs_context' : 'failed'
+  if (!isOkReturn(r) || !r.findings_or_observations.length) {
+    Object.assign(entry, failure(r))
     return { id: item.id, changes: [] }
   }
   entry.status = 'done'
-  const changes = Array.isArray(r.findings_or_observations) ? r.findings_or_observations : []
-  return { id: item.id, changes, summary: r.summary }
+  return { id: item.id, changes: r.findings_or_observations, summary: r.summary }
 }
 
 // ── bounded re-dispatch of non-done items (spec §6) ──
 function pending() {
   return items.filter((it) => {
     const e = entryFor(ledger, it.id)
-    return e.status !== 'done' && e.attempts < MAX_ATTEMPTS
+    return e.status === 'failed' && e.attempts < MAX_ATTEMPTS
   })
 }
 
@@ -137,7 +137,7 @@ for (let i = 0; i < items.length; i += 1) {
 }
 let toRetry = pending()
 while (toRetry.length > 0) {
-  log(`re-dispatching ${toRetry.length} failed/needs_context sub-task(s)`)
+  log(`re-dispatching ${toRetry.length} failed sub-task(s)`)
   const redone = await parallel(toRetry.map((it) => () => runItem(it).catch(() => null)))
   redone.forEach((r, i) => {
     if (r && Array.isArray(r.changes)) {
@@ -183,16 +183,16 @@ if (changes.length > 0) {
     if (!o) continue
     const { name, v } = o
     // A gate that failed to return is itself a failed verdict — never a silent pass.
-    gates[name] = isOkReturn(v, 'findings_or_observations')
+    gates[name] = isOkReturn(v)
       ? { verdict: v.verdict ?? 'fail', findings: v.findings_or_observations ?? [], summary: v.summary }
-      : { verdict: 'fail', findings: [], summary: 'gate agent did not return a valid verdict' }
+      : { verdict: 'fail', findings: [], summary: 'Missing gate verdict', ...failure(v) }
   }
 } else {
   log('no changes produced — skipping two-gate self-review')
 }
 
-const bothGatesPass = ['spec-compliance', 'code-quality'].every((n) => gates[n] && gates[n].verdict === 'pass')
 const failed = ledger.filter((e) => e.status !== 'done').map((e) => e.id)
+const bothGatesPass = !failed.length && ['spec-compliance', 'code-quality'].every((n) => gates[n]?.verdict === 'pass')
 // Return the unit changes + both gate verdicts + the ledger so the main loop can gate
 // on failures and decide whether to advance to its re-index/validate/commit boundary.
 return { changes, gates, bothGatesPass, ledger, failed }

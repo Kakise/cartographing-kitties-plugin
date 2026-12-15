@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from cartograph.server.main import get_store, mcp
+from cartograph.server import replies
+from cartograph.server.main import READ, get_store, mcp
 from cartograph.server.response_shape import (
     ResponseShape,
     apply_token_budget,
@@ -55,12 +56,12 @@ def _gather_neighbors(
     return neighbors
 
 
-@mcp.tool()
+@mcp.tool(title="Inspect a symbol", annotations=READ)
 async def query_node(
     name: str,
     response_shape: str = "standard",
     token_budget: int | None = None,
-) -> dict[str, Any]:
+) -> replies.Symbol:
     """Find a node by name or qualified name. Returns node details with immediate neighbors.
 
     The returned ``node`` (and each ``neighbors[i].node``) carries a
@@ -71,7 +72,7 @@ async def query_node(
     canonical per-node schema.
     """
     if error := validate_response_shape(response_shape):
-        return error
+        return replies.Symbol(**error)
 
     store = get_store()
     if store is None:
@@ -98,10 +99,10 @@ async def query_node(
     }
     if shape != "compact":
         result["neighbors"] = _gather_neighbors(store, node["id"], response_shape=shape)
-    return apply_token_budget(result, token_budget)
+    return replies.Symbol(**apply_token_budget(result, token_budget))
 
 
-@mcp.tool()
+@mcp.tool(title="Inspect multiple symbols", annotations=READ)
 async def batch_query_nodes(
     names: list[str],
     include_neighbors: bool = True,
@@ -109,7 +110,7 @@ async def batch_query_nodes(
     token_budget: int | None = None,
     cursor: str | None = None,
     limit: int | None = None,
-) -> dict[str, Any]:
+) -> replies.Batch:
     """Query multiple nodes in one call. Returns found nodes with optional neighbors.
 
     Each entry in ``nodes`` (and any nested ``neighbors[i].node``) carries a
@@ -120,7 +121,7 @@ async def batch_query_nodes(
     canonical per-node schema.
     """
     if error := validate_response_shape(response_shape):
-        return error
+        return replies.Batch(**error)
 
     store = get_store()
     if store is None:
@@ -140,7 +141,7 @@ async def batch_query_nodes(
         query_hash_value=qhash,
     )
     if cursor_error is not None:
-        return cursor_error
+        return replies.Batch(**cursor_error)
 
     found_nodes: list[dict[str, Any]] = []
     not_found: list[str] = []
@@ -157,18 +158,20 @@ async def batch_query_nodes(
         if include_neighbors and shape != "compact":
             result["neighbors"] = _gather_neighbors(store, node["id"], response_shape=shape)
         found_nodes.append(result)
-    return apply_token_budget(
-        {
-            "found": len(found_nodes),
-            "not_found": not_found,
-            "nodes": found_nodes,
-            "next_cursor": next_cursor,
-        },
-        token_budget,
+    return replies.Batch(
+        **apply_token_budget(
+            {
+                "found": len(found_nodes),
+                "not_found": not_found,
+                "nodes": found_nodes,
+                "next_cursor": next_cursor,
+            },
+            token_budget,
+        )
     )
 
 
-@mcp.tool()
+@mcp.tool(title="Summarize files and symbols", annotations=READ)
 async def get_context_summary(
     file_paths: list[str] | None = None,
     qualified_names: list[str] | None = None,
@@ -177,7 +180,7 @@ async def get_context_summary(
     response_shape: str = "standard",
     token_budget: int | None = None,
     cursor: str | None = None,
-) -> dict[str, Any]:
+) -> replies.ContextSummary:
     """Get a compact grouped summary of nodes, optionally with edges between them.
 
     Each entry under ``groups`` carries a ``centrality`` field — a
@@ -187,7 +190,7 @@ async def get_context_summary(
     key. See ``summarise_node`` in this module for the canonical per-node schema.
     """
     if error := validate_response_shape(response_shape):
-        return error
+        return replies.ContextSummary(**error)
 
     store = get_store()
     if store is None:
@@ -215,7 +218,7 @@ async def get_context_summary(
         query_hash_value=qhash,
     )
     if cursor_error is not None:
-        return cursor_error
+        return replies.ContextSummary(**cursor_error)
 
     # Group by file_path.
     groups: dict[str, list[dict[str, Any]]] = {}
@@ -271,10 +274,10 @@ async def get_context_summary(
                         )
         result["edges"] = edges
 
-    return apply_token_budget(result, token_budget)
+    return replies.ContextSummary(**apply_token_budget(result, token_budget))
 
 
-@mcp.tool()
+@mcp.tool(title="Search graph names and summaries", annotations=READ)
 async def search(
     query: str,
     kind: str | None = None,
@@ -282,7 +285,7 @@ async def search(
     response_shape: str = "standard",
     token_budget: int | None = None,
     cursor: str | None = None,
-) -> dict[str, Any]:
+) -> replies.Search:
     """Full-text search across node names and summaries. Returns ranked results.
 
     Each entry in ``results`` carries a ``centrality`` field — a
@@ -292,7 +295,7 @@ async def search(
     key. See ``summarise_node`` in this module for the canonical per-node schema.
     """
     if error := validate_response_shape(response_shape):
-        return error
+        return replies.Search(**error)
 
     store = get_store()
     if store is None:
@@ -310,26 +313,28 @@ async def search(
         query_hash_value=qhash,
     )
     if cursor_error is not None:
-        return cursor_error
+        return replies.Search(**cursor_error)
     shape = cast(ResponseShape, response_shape)
-    return apply_token_budget(
-        {
-            "count": len(page),
-            "results": [summarise_node(r, response_shape=shape) for r in page],
-            "next_cursor": next_cursor,
-        },
-        token_budget,
+    return replies.Search(
+        **apply_token_budget(
+            {
+                "count": len(page),
+                "results": [summarise_node(r, response_shape=shape) for r in page],
+                "next_cursor": next_cursor,
+            },
+            token_budget,
+        )
     )
 
 
-@mcp.tool()
+@mcp.tool(title="Inspect a source file", annotations=READ)
 async def get_file_structure(
     file_path: str,
     response_shape: str = "standard",
     token_budget: int | None = None,
     cursor: str | None = None,
     limit: int | None = None,
-) -> dict[str, Any]:
+) -> replies.FileStructure:
     """Get all nodes in a given file with their relationships.
 
     Each entry in ``nodes`` carries a ``centrality`` field — a weighted-PageRank
@@ -339,7 +344,7 @@ async def get_file_structure(
     ``summarise_node`` in this module for the canonical per-node schema.
     """
     if error := validate_response_shape(response_shape):
-        return error
+        return replies.FileStructure(**error)
 
     store = get_store()
     if store is None:
@@ -362,7 +367,7 @@ async def get_file_structure(
         query_hash_value=qhash,
     )
     if cursor_error is not None:
-        return cursor_error
+        return replies.FileStructure(**cursor_error)
 
     result_nodes: list[dict[str, Any]] = []
     for node in page_nodes:
@@ -381,9 +386,16 @@ async def get_file_structure(
             entry["edges"] = edges
         result_nodes.append(entry)
 
-    return apply_token_budget(
-        {"found": True, "file_path": file_path, "nodes": result_nodes, "next_cursor": next_cursor},
-        token_budget,
+    return replies.FileStructure(
+        **apply_token_budget(
+            {
+                "found": True,
+                "file_path": file_path,
+                "nodes": result_nodes,
+                "next_cursor": next_cursor,
+            },
+            token_budget,
+        )
     )
 
 

@@ -23,8 +23,8 @@ Changes here should improve the reusable code-intelligence system itself.
 
 It owns:
 
-- Codex and Claude Code plugin manifests and shared MCP configuration
-- Claude Code commands
+- Agent Plugins, Codex and Claude Code manifests and MCP configuration
+- optional mocked behavior evaluations
 - framework subagent prompts (sourced from `_source/agents/*.yaml`)
 - skill content (sourced from `_source/skills/*.yaml`)
 - workflow conventions
@@ -33,7 +33,7 @@ Both marketplaces point to this directory. The Codex catalog is
 [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json) and the Claude Code
 catalog is [`.claude-plugin/marketplace.json`](../../.claude-plugin/marketplace.json).
 Edit `_source/manifests/plugin.yaml` and run `uv run python scripts/generate_manifests.py`
-to update both plugin manifests and `.mcp.json`.
+to update both catalogs, portable `plugin.json` and `mcp.json`, and the native compatibility files.
 
 ## Skills
 
@@ -46,7 +46,7 @@ without extra checkout steps.
 It owns:
 
 - per-skill `SKILL.md` content, frontmatter, and reference docs
-- the `requires` schema and local validator that enforce each skill's runtime requirements
+- the `compatibility` field and local validator that enforce each skill's runtime requirements
 
 Rules:
 

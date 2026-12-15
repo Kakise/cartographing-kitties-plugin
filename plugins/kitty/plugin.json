@@ -1,0 +1,49 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "email": "cartographing-kittens@a-smol-cat.fr",
+    "name": "Kakise",
+    "url": "https://a-smol-cat.fr"
+  },
+  "description": "Map a repository, trace callers and dependencies, and plan changes with a local code graph.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "brandColor": "#FFB331",
+        "capabilities": [
+          "Interactive",
+          "Read",
+          "Write"
+        ],
+        "category": "Developer Tools",
+        "composerIcon": "./assets/icon.png",
+        "defaultPrompt": [
+          "Map this repository and show the entry points.",
+          "What would break if I renamed this symbol?",
+          "Trace how this function reaches the database."
+        ],
+        "developerName": "Kakise",
+        "displayName": "Cartographing Kittens",
+        "logo": "./assets/icon.png",
+        "longDescription": "Explore the local code graph of a Python, JavaScript, TypeScript, Rust or C++ project. Trace calls and imports, find affected code before a refactor, and review changes against a plan.",
+        "shortDescription": "Trace code, dependencies and the impact of a change.",
+        "websiteURL": "https://github.com/Kakise/cartographing-kitties-plugin"
+      },
+      "onboardingSkill": "./skills/kitty-index/SKILL.md"
+    }
+  },
+  "homepage": "https://github.com/Kakise/cartographing-kitties-plugin",
+  "keywords": [
+    "codebase-intelligence",
+    "ast",
+    "tree-sitter",
+    "dependency-graph",
+    "impact-analysis",
+    "mcp",
+    "code-navigation"
+  ],
+  "license": "MIT",
+  "name": "kitty",
+  "repository": "https://github.com/Kakise/cartographing-kitties-plugin",
+  "version": "3.0.0"
+}

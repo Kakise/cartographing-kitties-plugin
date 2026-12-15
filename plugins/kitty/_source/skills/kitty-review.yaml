@@ -1,16 +1,12 @@
 directory: kitty-review
 frontmatter:
   name: kitty-review
-  description: |
-    Structured code review using Cartographing Kittens-powered reviewer agent swarms. Use when the user says "review this", "check my code", "code review", or before creating a PR. Uses inline-first structural review with optional reviewer delegation, merges findings, and optionally applies safe fixes. Supports modes: interactive (default), autofix (mode:autofix), report-only (mode:report-only). Requires the Cartographing Kittens MCP server (`uvx cartographing-kittens`).
-  when_to_use: |
-    Triggers: "review this", "check my changes", "audit the diff", "find bugs", "pre-PR review", "/kitty:review", "kitty review mode:autofix". Runs after `kitty:work` and before merge.
+  description: Review uncommitted changes, a branch or a pull request for bugs, missing tests and effects
+    on callers. Apply safe fixes only on request.
+  compatibility: Requires the Cartographing Kittens MCP server (kitty, version 3.x).
   argument-hint: '[branch|PR number] [mode:autofix|mode:report-only] [plan:path]'
   allowed-tools:
   - Read
-  - Edit
-  - Write
-  - Bash
   - Grep
   - Glob
   - mcp__plugin_kitty_kitty__query_node
@@ -22,24 +18,22 @@ frontmatter:
   - mcp__plugin_kitty_kitty__validate_graph
   - mcp__plugin_kitty_kitty__search
   - mcp__plugin_kitty_kitty__annotation_status
-  - mcp__plugin_kitty_kitty__index_codebase
   - mcp__plugin_kitty_kitty__query_litter_box
   - mcp__plugin_kitty_kitty__query_treat_box
-  - mcp__plugin_kitty_kitty__add_litter_box_entry
-  - mcp__plugin_kitty_kitty__add_treat_box_entry
   metadata:
-    short-description: Review code changes with graph-aware structural analysis beyond the diff.
-  requires:
-    mcp_servers:
-    - kitty
-entry_self_check: "required — refuses unless a since-baseline diff or uncommitted changes exist"
-orchestration_script: kitty/references/workflows/review.orch.js
-dispatch_policy: kitty/references/dispatch-policy.md
+    short-description: Review a diff and trace affected code.
+entry_self_check: required — refuses unless a since-baseline diff or uncommitted changes exist
+orchestration_script: ../kitty/references/workflows/review.orch.js
+dispatch_policy: ../kitty/references/dispatch-policy.md
 body: |
   # Cartographing Kittens: Review
 
-  Structured code review with **Cartographing Kittens-powered structural analysis** beyond the diff.
-  The review contract is inline-first; reviewer delegation is optional when runtime support is clear.
+  Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
+  Verify the intended worktree and reuse the initial index result for this phase.
+
+  Perform each pass inline on any host. In Codex skip Workflow scripts and apply
+  their checks inline. In Claude Code use the referenced scripts only when delegating.
+  For interactive decisions use `AskUserQuestion` when available or ask the user directly.
 
   <!-- entry-self-check -->
   ## Entry self-check (run first)
@@ -58,7 +52,7 @@ body: |
   |------|-------|----------|
   | **Interactive** | (default) | Review, present findings, ask about fixes |
   | **Autofix** | `mode:autofix` | Apply safe fixes automatically, no user interaction |
-  | **Report-only** | `mode:report-only` | Read-only analysis, no edits |
+  | **Report-only** | `mode:report-only` | Report findings without editing the reviewed files |
 
   ## Argument Parsing
 
@@ -80,15 +74,11 @@ body: |
 
   ### Stage 1: Determine Scope
 
-  Compute the diff:
-  ```bash
-  # Detect base branch
-  BASE=$(git merge-base HEAD main 2>/dev/null || echo "HEAD~1")
-  git diff --name-only $BASE
-  git diff -U10 $BASE
-  ```
-
-  If `base:` argument provided, use it directly.
+  Check `git status --short` for staged, unstaged and untracked files.
+  Resolve an explicit base as a Git revision and verify it before diffing. Otherwise
+  use the merge base with the target branch. For local work compare with HEAD.
+  Review the diff, relevant new files and cached changes. Never interpolate raw
+  arguments into shell commands. If no base exists, inspect the new files directly.
 
   ### Stage 2: Intent Discovery
 
@@ -101,7 +91,7 @@ body: |
 
   ### Stage 2b: Memory Preflight
 
-  Use the memory protocol in `kitty/references/memory-workflow.md` before reviewer passes:
+  Use the memory protocol in `../kitty/references/memory-workflow.md` before reviewer passes:
 
   1. Extract 2-4 terms from the intent summary, changed files, target symbols, and plan.
   2. Call `query_litter_box(limit=20)` and `query_treat_box(limit=20)` with no filters.
@@ -113,14 +103,14 @@ body: |
 
   ### Stage 3: Build Subgraph Context
 
-  Pre-compute structural graph context via MCP tools. Subagents cannot call MCP tools,
+  Refresh the graph with `index_codebase(full=false)` before collecting context. Subagents cannot call MCP tools,
   so the orchestrator gathers all graph data here and passes it as structured text.
 
   #### 3a. Check Annotation Coverage
 
   Call `annotation_status()`. Record coverage counts (annotated vs total nodes).
   If more than 50% of nodes are unannotated, emit a warning:
-  > "WARNING: >50% of codebase nodes are unannotated. Review quality may be reduced — summaries, roles, and tags will be missing for many symbols. Consider running `kitty:annotate` first."
+  > "WARNING: >50% of codebase nodes are unannotated. Review quality may be reduced — summaries, roles, and tags will be missing for many symbols. Consider running `kitty-annotate` first."
 
   #### 3b. File Structure for Modified Files
 
@@ -158,66 +148,19 @@ body: |
 
   #### 3g. Format Subgraph Context Block
 
-  Assemble the collected data into a structured text block with these sections:
-
-  ```
-  ## Subgraph Context
-
-  ### Annotation Status
-  - Total nodes: N
-  - Annotated: M (X%)
-  - WARNING (if applicable)
-
-  ### Memory Context
-  - Litter lessons to check:
-    - [category] description — context
-  - Treat lessons to enforce:
-    - [category] description — context
-  - Memory gaps:
-    - No relevant entries found for [term]
-
-  ### Changed Nodes
-  | Qualified Name | Kind | Summary | Role | Tags | Location | Annotation Status |
-  |---|---|---|---|---|---|---|
-  | module.path::ClassName::method | method | "Does X" | "handler" | [api, auth] | src/foo.py:42 | annotated |
-  ...
-
-  ### Edges Between Changed Nodes
-  | Source | Target | Edge Kind |
-  |---|---|---|
-  | module::func_a | module::func_b | calls |
-  ...
-
-  ### Neighbors (1-hop)
-  For each changed node, list its callers and callees with summaries and roles:
-
-  #### module.path::ClassName::method
-  - CALLER: other_module::handler (role: "endpoint", summary: "Handles POST /users")
-  - CALLEE: db_module::save (role: "repository", summary: "Persists user record")
-  ...
-
-  ### Transitive Dependents (from find_dependents, max_depth=3)
-  | Qualified Name | Depth | Kind | Summary | Role | Tags |
-  |---|---|---|---|---|---|
-  | api.routes::create_user | 1 | function | "POST /users endpoint" | endpoint | [api] |
-  | tests.test_api::test_create_user | 2 | function | "Tests user creation" | test | [test] |
-  ...
-
-  ### Transitive Dependencies (from find_dependencies)
-  | Qualified Name | Kind | Summary | Role | Tags |
-  |---|---|---|---|---|
-  | db.models::User | class | "User ORM model" | model | [db, core] |
-  ...
-  ```
+  Use [the context format](../kitty/references/subgraph-context-format.md).
+  Highlight changed symbols with their locations, intra-change edges,
+  transitive dependents and upstream dependencies. Include memory context,
+  coverage and any gaps in the available evidence.
 
   ### Stage 3h: Structural Pre-checks (new tools)
 
   #### 3h-i. Validate Graph Structure
 
   Call `validate_graph(scope=changed_files)` to detect structural issues in the changed area:
-  - Circular dependencies introduced by the change
-  - Orphaned nodes (symbols with no edges)
-  - Missing edges that should exist
+  - Dangling edges
+  - Orphaned nodes
+  - Stale annotations
 
   Include any issues found in the subgraph context block under a `### Structural Health` section.
 
@@ -235,20 +178,20 @@ body: |
   Identify semantically related code that might be affected but is NOT in the dependency graph.
   Include any discovered nodes in a `### Semantically Related (not in dependency graph)` section.
 
-  ### Stage 4: Index & dispatch the review fan-out
+  ### Stage 4. Review the changes
 
-  1. Call `index_codebase(full=false)` so the graph reflects current changes (a run boundary).
-  2. Write the curated Stage 3 subgraph context as the Context Bundle to
+  1. Run each relevant review dimension inline, or delegate in Claude Code.
+  2. For delegation, write the curated Stage 3 subgraph context as the Context Bundle to
      `.pawprints/runs/<run-id>/bundle.md` per
-     [`kitty/references/bundle-format.md`](kitty/references/bundle-format.md), then
+     [`../kitty/references/bundle-format.md`](../kitty/references/bundle-format.md), then
      dispatch the review fan-out via the orchestration script
-     [`kitty/references/workflows/review.orch.js`](kitty/references/workflows/review.orch.js).
+     [`../kitty/references/workflows/review.orch.js`](../kitty/references/workflows/review.orch.js).
      The conductor computes each dimension's `(model, effort)` tier from
-     [`kitty/references/dispatch-policy.md`](kitty/references/dispatch-policy.md) and
+     [`../kitty/references/dispatch-policy.md`](../kitty/references/dispatch-policy.md) and
      passes the resolved tiers in `args`; the MCP-free reviewer agents read one bundle
      section each and never call MCP.
 
-  The script runs `pipeline(dimensions, review → adversarial-verify)`:
+  Review every active dimension and verify high-severity findings.
 
   **Always-on (every review):**
   - **`expert-kitten-correctness`** — logic errors, edge cases, state bugs
@@ -262,13 +205,11 @@ body: |
   **Two-gate review + adversarial verify.** Every finding is judged on both the
   spec-compliance gate (does the change do what it claims?) and the code-quality gate. Each
   P0/P1 finding is then adversarially re-verified at the hard tier (`opus`, `xhigh`) before
-  it is kept — a finding that fails verification is dropped. A reviewer that throws / returns
+  it is kept. Discard disproved findings. Record verifier errors as incomplete coverage. A reviewer that throws / returns
   empty / returns a schema-invalid result is recorded `failed` in the per-item ledger and
   re-dispatched once, never silently dropped (spec §6).
 
-  On the Task fallback path the orchestrator runs the same dimensions and validates each
-  return against the schema; model tiering is advisory-only there (#43869), effort travels
-  as a prompt hint.
+  Validate each result against the schema regardless of dispatch method.
 
   ### Stage 5: Merge & Deduplicate
 
@@ -283,7 +224,7 @@ body: |
   - Present findings grouped by severity.
   - For each P0 finding, issue a per-finding `AskUserQuestion` (single-select,
     header `"P0 finding"`, recommended option first) per
-    `kitty/references/ask-user-protocol.md`:
+    `../kitty/references/ask-user-protocol.md`:
 
     ```yaml
     question: "[P0] <file:line> — <issue>. How should we handle it?"
@@ -315,7 +256,7 @@ body: |
   **Report-only mode:**
   - Do NOT call `AskUserQuestion`.
   - Present findings summary.
-  - Do NOT edit any files.
+  - Do not edit reviewed files. Keep only the run journal and validated workflow memory.
   - Return structured report.
 
   ### Stage 7: Requirements Verification (if plan provided)
@@ -350,5 +291,5 @@ body: |
   - Must not rely on a plugin-backed agent registry to perform a valid review.
   - Must query litter/treat memory before review and record validated durable lessons after review.
   - Must issue every interactive triage prompt via `AskUserQuestion` per
-    `kitty/references/ask-user-protocol.md`. `mode:autofix` and
+    `../kitty/references/ask-user-protocol.md`. `mode:autofix` and
     `mode:report-only` must not call `AskUserQuestion`.

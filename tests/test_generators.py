@@ -13,7 +13,7 @@ SOURCE_DIR = REPO_ROOT / "plugins" / "kitty" / "_source" / "agents"
 ANNOTATOR_NAMES = {"cartographing-kitten"}
 MCP_PREFIX = "mcp__plugin_kitty_kitty__"
 RESEARCH_REVIEW_BUILTIN_TOOL_BUDGET = {"Read", "Grep", "Glob"}
-ANNOTATOR_BUILTIN_TOOL_BUDGET = {"Read", "Grep", "Glob", "Bash"}
+ANNOTATOR_BUILTIN_TOOL_BUDGET = {"Read"}
 
 
 def _run_script(*args: str) -> subprocess.CompletedProcess[str]:
@@ -40,12 +40,6 @@ def test_manifest_generator_check_is_clean() -> None:
 
 def test_skill_generator_check_is_clean() -> None:
     result = _run_script("scripts/generate_skills.py", "--check")
-
-    assert result.returncode == 0, result.stderr
-
-
-def test_command_generator_check_is_clean() -> None:
-    result = _run_script("scripts/generate_commands.py", "--check")
 
     assert result.returncode == 0, result.stderr
 
@@ -88,14 +82,29 @@ def test_skill_sources_drive_skill_outputs() -> None:
     assert source_dirs == output_dirs
 
 
-def test_command_sources_drive_claude_outputs() -> None:
-    source_dir = REPO_ROOT / "plugins" / "kitty" / "_source" / "commands"
-    command_dir = REPO_ROOT / "plugins" / "kitty" / "commands"
-    source_names = {path.stem for path in source_dir.glob("*.yaml")}
-    claude_names = {path.stem for path in command_dir.glob("*.md")}
+def test_all_legacy_commands_are_discoverable_as_skills() -> None:
+    plugin = REPO_ROOT / "plugins" / "kitty"
+    assert not (plugin / "commands").exists()
+    assert not (plugin / "_source/commands").exists()
+    for name in ("kitty-index", "kitty-status", "kitty-plans", "kitty-explore"):
+        skill = plugin / "skills" / name / "SKILL.md"
+        metadata = yaml.safe_load(skill.read_text().split("---", 2)[1])
+        assert metadata["name"] == name
+        assert isinstance(metadata["allowed-tools"], str)
+        assert "Bash" not in metadata["allowed-tools"]
+        assert "scripts/" not in skill.read_text()
 
-    assert source_names == claude_names
-    assert not list(command_dir.glob("*.toml"))
+
+def test_explicit_workflow_entry_points_and_plan_gate() -> None:
+    skills = REPO_ROOT / "plugins" / "kitty" / "skills"
+    for name in ("kitty-index", "kitty-annotate", "kitty-lfg", "kitty-work", "kitty-bump-version"):
+        _, frontmatter, _ = (skills / name / "SKILL.md").read_text().split("---", 2)
+        assert yaml.safe_load(frontmatter)["disable-model-invocation"] is True
+    lfg = (skills / "kitty-lfg" / "SKILL.md").read_text()
+    assert lfg.index('plan_set_status(path, "ready")') < lfg.index("../kitty-work/SKILL.md")
+    work = (skills / "kitty-work" / "SKILL.md").read_text()
+    assert "plan_status(path)" in work and "`ready`" in work and "`in_progress`" in work
+    assert "`approved`" not in work
 
 
 def test_generated_manifest_json_parses() -> None:
@@ -114,17 +123,16 @@ def test_every_claude_agent_uses_sonnet_by_default() -> None:
         if path.name.startswith("_"):
             continue
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-        assert data["claude_model"] == "claude-sonnet-4-6"
+        assert data["claude_model"] == "sonnet"
+        agent_path = SOURCE_DIR.parent.parent / "agents" / f"{path.stem}.md"
+        metadata = yaml.safe_load(agent_path.read_text().split("---", 2)[1])
+        assert metadata["model"] == data["claude_model"]
+        assert metadata["effort"] == data["effort"] == "medium"
+        assert set(metadata) <= {"model", "effort", "tools", "name", "description", "color"}
 
 
 def test_tool_budgets_are_minimum_viable_per_role() -> None:
-    """Annotator may keep Bash for git inspections; researchers/reviewers must not.
-
-    Per the Claude Code spec, MCP tools that the agent uses live in `tools:` with
-    the `mcp__plugin_kitty_kitty__` prefix. The budget check applies to the
-    built-in tools only — MCP tools are inspected separately by
-    test_librarians_and_experts_share_mcp_tool_baseline.
-    """
+    """Framework agents only read bundle inputs and verify targeted source lines."""
 
     for path in sorted(SOURCE_DIR.glob("*.yaml")):
         if path.name.startswith("_"):
@@ -189,6 +197,14 @@ def test_all_agents_declare_unified_output_contract() -> None:
         )
 
 
+def test_all_generated_agents_use_the_workflow_envelope() -> None:
+    for path in (SOURCE_DIR.parent.parent / "agents").glob("*.md"):
+        prompt = path.read_text()
+        assert "bundle_unreadable" in prompt
+        assert "findings_or_observations" in prompt
+        assert '"findings":' not in prompt
+
+
 def test_agent_source_requires_claude_model_in_process(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -248,7 +264,7 @@ def test_agent_color_validator_rejects_unsupported_color(
         "name": "bad-agent",
         "description": "fixture",
         "role": "research",
-        "claude_model": "claude-sonnet-4-6",
+        "claude_model": "sonnet",
         "tools": ["Read"],
         "color": "magenta",
         "developer_instructions": "# Bad Agent\n",

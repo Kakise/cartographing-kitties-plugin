@@ -1,64 +1,34 @@
 ---
 name: kitty-impact
-description: |
-  Impact analysis and refactoring planning with Cartographing Kittens' dependency graph. Use when the user asks "what depends on X", "what breaks if I change Y", "blast radius", "impact analysis", "who imports this", "who calls this", "what does X depend on", "dependency tree", or is planning a refactor, rename, or deletion. Use find_dependents for blast radius and find_dependencies for understanding what a symbol needs. Requires the Cartographing Kittens MCP server (`uvx cartographing-kittens`).
-when_to_use: |
-  Triggers: "blast radius", "what calls this", "what imports this", "ripple effect", "safe to delete X", "rename X — what breaks", "dependency tree of X", "/kitty:impact".
+description: Find what calls, imports or depends on a symbol. Use before a rename, deletion or refactor
+  to identify affected files and tests.
+compatibility: Requires the Cartographing Kittens MCP server (kitty, version 3.x).
 argument-hint: '[symbol or file path]'
-paths:
-- src/**
-- lib/**
-- app/**
-- '**/*.py'
-- '**/*.ts'
-allowed-tools:
-- Read
-- Grep
-- Glob
-- mcp__plugin_kitty_kitty__query_node
-- mcp__plugin_kitty_kitty__find_dependents
-- mcp__plugin_kitty_kitty__find_dependencies
-- mcp__plugin_kitty_kitty__rank_nodes
-- mcp__plugin_kitty_kitty__validate_graph
-- mcp__plugin_kitty_kitty__annotation_status
-- mcp__plugin_kitty_kitty__index_codebase
+allowed-tools: Read Grep Glob mcp__plugin_kitty_kitty__query_node mcp__plugin_kitty_kitty__get_file_structure
+  mcp__plugin_kitty_kitty__find_dependents mcp__plugin_kitty_kitty__find_dependencies mcp__plugin_kitty_kitty__rank_nodes
+  mcp__plugin_kitty_kitty__validate_graph mcp__plugin_kitty_kitty__annotation_status
 metadata:
-  short-description: Assess change blast radius and dependency chains via transitive graph traversal.
-requires:
-  mcp_servers:
-  - kitty
+  short-description: Trace dependencies and assess change impact.
 ---
 
 # Cartographing Kittens: Impact Analysis
 
+Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
+Verify the intended worktree and reuse the initial index result for this phase.
+
 Assess the blast radius of changes and understand dependency chains using
 Cartographing Kittens' transitive graph traversal.
 
-## When to use
-
-- "What depends on X?" / "What breaks if I change X?"
-- "What does X depend on?" / "What does X need?"
-- Planning a rename, refactor, or deletion
-- Understanding blast radius before modifying shared code
-- Tracing call chains or import graphs
-
-## Workflow
-
-The orchestrator pre-computes the full blast-radius context, writes it as the Context Bundle
-to `.pawprints/runs/<run-id>/bundle.md`
-([`kitty/references/bundle-format.md`](kitty/references/bundle-format.md)), and dispatches a
-single `librarian-kitten` under the **impact lens** via
-[`kitty/references/workflows/impact.orch.js`](kitty/references/workflows/impact.orch.js).
-Agents are MCP-free — the orchestrator gathers all data. impact stays orchestrator-inline: the
-librarian synthesis is an optional optimization, and for small blast radii the orchestrator may
-present the pre-computed result directly. Tier the dispatch by `blast_radius` per
-[`kitty/references/dispatch-policy.md`](kitty/references/dispatch-policy.md).
+Use the supplied symbol or file. For a file, resolve the relevant definitions
+through `get_file_structure(file_path=...)` after indexing. Run the analysis inline.
+For dense dependency trees, optionally prepare the [context bundle](../kitty/references/bundle-format.md)
+and [dispatch an impact pass](../kitty/references/workflows/impact.orch.js) in Claude Code.
 
 ### Step 1: Index & Check Coverage
 
 1. Call `index_codebase(full=false)` to ensure the graph is fresh
 2. Call `annotation_status()` — check coverage percentage
-   - If coverage <30%, warn: "Annotation coverage is low (X%). Impact analysis may miss semantic relationships. Consider running `kitty:annotate` first."
+   - If coverage <30%, warn: "Annotation coverage is low (X%). Impact analysis may miss semantic relationships. Consider running `kitty-annotate` first."
 
 ### Step 2: Build Impact Context
 
@@ -78,45 +48,18 @@ present the pre-computed result directly. Tier the dispatch by `blast_radius` pe
    most attention).
 
 5. **Structural health check** — Call `validate_graph(scope=target_files)` to detect
-   any existing structural issues (cycles, orphans, missing edges) in the affected area.
+   dangling edges, orphaned nodes and stale annotations in the affected area.
 
 6. **Filter by relationship type** — use `edge_kinds` to focus:
    - `["calls"]` — who calls this function?
    - `["imports"]` — who imports this module?
    - `["inherits"]` — what subclasses this class?
 
-### Step 3: Format Subgraph Context
+### Step 3. Prepare the evidence
 
-Assemble the collected data into a structured text block:
-
-```
-## Subgraph Context
-
-### Annotation Status
-- Total nodes: N, Annotated: M (X%)
-
-### Target Symbol
-- `qualified::name` — kind, role, tags, summary
-- Neighbors: [callers, callees, imports, inherits]
-
-### Blast Radius (find_dependents, max_depth=4)
-| Qualified Name | Depth | Kind | Summary | Role | Importance |
-|---|---|---|---|---|---|
-| consumer::symbol | 1 | function | "..." | handler | 0.85 |
-
-### Upstream Dependencies (find_dependencies, max_depth=3)
-| Qualified Name | Kind | Summary | Role |
-|---|---|---|---|
-| dep::symbol | class | "..." | model |
-
-### Importance Ranking (rank_nodes)
-| Qualified Name | Score | Kind | Role |
-|---|---|---|---|
-| critical::symbol | 0.95 | class | core |
-
-### Structural Health (validate_graph)
-- Issues: [list any cycles, orphans, or missing edges]
-```
+Use [the context format](../kitty/references/subgraph-context-format.md).
+Include coverage, target and location, direct and indirect dependents, upstream
+constraints, importance, graph health and any incomplete results.
 
 ### Step 4: Dispatch the impact lens (optional)
 
@@ -137,35 +80,12 @@ Relay the agent's findings to the user, including:
 - **High dependent count at depth 1** → change will have wide direct impact, proceed carefully
 - **Deep dependency chains** → consider whether transitive dependents will actually break
 - **Cross-file dependents** → identify test files that need updating
-- **No dependents** → safe to change freely
+- **No dependents found** → check public APIs, dynamic calls and unindexed consumers before declaring a change safe
 - **High-importance dependents** → extra care needed, verify contracts
 
-## Tools
-
-| Tool | Use for |
-|---|---|
-| `index_codebase` | Ensure the graph is up to date |
-| `annotation_status` | Check annotation coverage |
-| `query_node` | Understand a symbol before analyzing it |
-| `find_dependents` | What depends on X (blast radius) |
-| `find_dependencies` | What X depends on (upstream constraints) |
-| `rank_nodes` | Importance scoring for affected symbols |
-| `validate_graph` | Structural health checks (cycles, orphans) |
-
-## Parameters
-
-- `edge_kinds` — filter to `imports`, `calls`, `inherits`, `contains`, or `depends_on`
-- `max_depth` — default 5, reduce for focused analysis or increase for deep trees
-
-## Tips
-
-- Always check `find_dependents` before renaming or deleting public symbols
-- Use `max_depth=1` for a quick direct-impact check
-- Use `rank_nodes` to focus attention on the most important dependents
-- `validate_graph` catches pre-existing structural issues that a change might worsen
-- See `kitty/references/tool-reference/` for full parameter details
+See [tool details](../kitty/references/tool-reference/) as needed.
 
 ## Orchestration
 
-- **Orchestration script:** `kitty/references/workflows/impact.orch.js`
-- **Dispatch policy:** `kitty/references/dispatch-policy.md`
+- **Orchestration script:** `../kitty/references/workflows/impact.orch.js`
+- **Dispatch policy:** `../kitty/references/dispatch-policy.md`

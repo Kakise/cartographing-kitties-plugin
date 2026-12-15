@@ -51,16 +51,13 @@ resolves it to a `(model, effort)` tier per `references/dispatch-policy.md`
 (`trivial → haiku·low`, `standard → sonnet·medium`, `hard → opus·high`, hardest verify
 `opus·xhigh`). Scripts only **apply** `args.tiers`; they never classify.
 
-## Dispatch paths (asymmetric)
+## Optional Claude dispatch
 
-`args.dispatch` defaults to `auto`: the conductor runs one cheap Workflow probe before
-dispatching work items; a tool-unavailable / version-gate / flag-off / org-disabled error
-commits the run to the **Task fallback**, other errors surface. The path is fixed once per run
-and recorded in the journal.
-
-- **Workflow path** — `agent({model, effort})` routes for real (verified in the Unit 0 gate).
-- **Task fallback** — model tiering is advisory-only (a known platform limitation); `effort`
-  travels as a prompt hint and the orchestrator validates each return against the same schema.
+Use Workflow only when the host supports it. Otherwise delegate via the
+available agent tools or work inline. Record the selected path and honor host
+permissions. Model and effort requests are advisory unless the host confirms
+the route. Use read-only agents for research and review. Implementation
+requires a worker with write permissions or the main conversation.
 
 ## Partial-failure reconciliation
 
@@ -85,7 +82,7 @@ each gated skill.
 durable resume authority**. Run-id `= <plan-slug>-<UTC-yyyymmddThhmmssZ>-<6char>` (plan-less
 phases use a `phase-` prefix); `args.json` and the journal header record the absolute
 `plan_path`. On a fresh-context resume the orchestrator rebuilds from plan-state and
-re-dispatches any unit not `complete`-with-commit — recorded workflow run IDs are dead.
+checks the evidence for completed units, skips dropped units and resumes unfinished work.
 
 ## See also
 

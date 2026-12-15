@@ -7,6 +7,7 @@ import copy
 import hashlib
 import json
 from dataclasses import dataclass
+from importlib import import_module
 from typing import Any, Literal
 
 ResponseShape = Literal["compact", "standard", "full"]
@@ -14,14 +15,16 @@ VALID_RESPONSE_SHAPES: set[str] = {"compact", "standard", "full"}
 TRUNCATED_FLAG = "truncated_items"
 
 
-try:  # pragma: no cover - tiktoken is optional in this project.
-    import tiktoken
+def _optional_encoder() -> Any:
+    """Use the host's optional tiktoken installation when available."""
+    try:
+        return import_module("tiktoken").get_encoding("cl100k_base")
+    except Exception:  # noqa: BLE001 - optional dependency can fail several ways.
+        return None
 
-    _ENCODER = tiktoken.get_encoding("cl100k_base")
-    _APPROXIMATION_METHOD = "tiktoken"
-except Exception:  # noqa: BLE001 - optional dependency can fail several ways.
-    _ENCODER = None
-    _APPROXIMATION_METHOD = "char_div_4"
+
+_ENCODER = _optional_encoder()
+_APPROXIMATION_METHOD = "tiktoken" if _ENCODER is not None else "char_div_4"
 
 
 @dataclass(frozen=True)

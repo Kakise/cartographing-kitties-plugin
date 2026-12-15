@@ -5,7 +5,7 @@ from __future__ import annotations
 from cartograph.server.main import mcp
 
 
-@mcp.prompt()
+@mcp.prompt(title="Plan a refactor")
 def plan_refactor(target: str) -> str:
     """Guide an agent through planning a safe refactor of a symbol or file."""
     return (

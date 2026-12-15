@@ -17,7 +17,8 @@ Plan-level `status:` (frontmatter):
 | Status | Meaning | Required companions |
 |---|---|---|
 | `draft` | Written but not yet approved for work | — |
-| `active` | Approved; no units started | — |
+| `active` | Waiting for approval in V3 | — |
+| `ready` | Approved for implementation | A pending unit and no work started |
 | `in_progress` | At least one unit `in_progress` or `complete`, but not all `complete` | — |
 | `complete` | Every unit `complete` (or `skipped`) | `implemented_in:` (commit hash, tag, or PR ref) |
 | `superseded` | Replaced by another plan | `superseded_by:` (path to replacement plan) |
@@ -36,7 +37,11 @@ in_progress → pending    (set if the unit has to be aborted and retried)
 ```
 
 The plan-level `status` is auto-recomputed from the unit states by `set_unit_state`. The
-explicit endpoints (`complete`, `superseded`, `abandoned`) override the rollup.
+approval step sets `ready` through `plan_set_status`. A resumed workflow can
+start from `in_progress`. Completing the last unit records its implementation
+reference on the plan. Use `worktree/<branch>` for verified uncommitted changes.
+The CLI and MCP tools share the same transitions. MCP paths must resolve
+inside the current project's `docs/plans/` directory.
 
 ## Frontmatter shape
 
@@ -44,7 +49,7 @@ explicit endpoints (`complete`, `superseded`, `abandoned`) override the rollup.
 ---
 title: ...
 type: feat|fix|refactor
-status: active|in_progress|complete|superseded|abandoned|draft
+status: active|ready|in_progress|complete|superseded|abandoned|draft
 date: YYYY-MM-DD
 origin: docs/brainstorms/...        # optional
 parent: docs/plans/...              # optional
@@ -107,26 +112,17 @@ uv run python scripts/plan_status.py set-status <plan> <status> \
 Mutation commands write the file in place; the parser keeps the frontmatter cache and the
 body `**State:**` lines in sync.
 
-## Skills Generator Follow-Up
+## Workflow integration
 
-The `kitty:work` and `kitty:plan` skills are generated from
-`plugins/kitty/_source/skills/*.yaml` and are the natural callers for
-`plan_status.py set-unit`. A future source update should:
-
-1. Update `kitty:work`'s "Implementation loop" so each unit transitions to `in_progress`
-   before the worker starts and to `complete` only after the validation gates pass.
-2. Update `kitty:plan` so newly written plans use the new schema by default — frontmatter
-   `units:` block plus `**State:** pending` lines under each unit header.
-3. Reference this doc and `docs/plans/2026-04-29-001-feat-plan-status-tracking-plan.md` in
-   the change description for context.
-
-The framework agents under `plugins/kitty/agents/` do not need changes; they consume plan
-context as text and do not own state transitions.
+The main conversation owns plan-state changes through the MCP tools. Create
+each plan with `plan_create`, add the body, audit it, then use `plan_set_status`
+for approval. The work skill calls `plan_set_unit_state` before and after each
+verified unit. Framework agents consume only the relevant plan context.
 
 ## Related
 
-- `scripts/plan_state.py` — parser/serializer module (single source of truth).
-- `scripts/plan_status.py` — CLI on top of `plan_state`.
+- `src/cartograph/planning/state.py` and `lifecycle.py` — parser, serializer and transitions.
+- `scripts/plan_status.py` — repository entry point for the packaged CLI.
 - `tests/test_plan_state.py`, `tests/test_plan_status_cli.py` — schema and CLI tests.
 - `docs/plans/2026-04-29-001-feat-plan-status-tracking-plan.md` — meta-plan that introduced
   the convention.

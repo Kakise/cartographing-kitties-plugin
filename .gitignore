@@ -34,3 +34,6 @@ Thumbs.db
 
 # uv
 .uv/
+
+# Local model-evaluation reports
+plugins/kitty/evals/results/

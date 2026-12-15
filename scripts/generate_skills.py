@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -56,11 +57,6 @@ def _parse_frontmatter(path: Path) -> tuple[dict[str, Any], str]:
     return frontmatter, body.rstrip() + "\n"
 
 
-def _skill_dir_name(frontmatter: dict[str, Any]) -> str:
-    name = str(frontmatter["name"])
-    return name.replace(":", "-")
-
-
 def _load_skill_sources() -> list[dict[str, Any]]:
     sources: list[dict[str, Any]] = []
     for path in sorted(SOURCE_DIR.glob("*.yaml")):
@@ -77,6 +73,8 @@ def _load_skill_sources() -> list[dict[str, Any]]:
         for key in ("name", "description"):
             if key not in frontmatter:
                 raise ValueError(f"{path}: frontmatter missing {key!r}")
+        if path.stem != source["directory"] or path.stem != frontmatter["name"]:
+            raise ValueError(f"{path}: filename, directory and skill name must match")
         if not isinstance(source["body"], str) or not source["body"].strip():
             raise ValueError(f"{path}: body must be a non-empty string")
         sources.append(source)
@@ -110,6 +108,10 @@ def _orchestration_pointer_block(source: dict[str, Any]) -> str:
 
 def _render_skill(source: dict[str, Any]) -> str:
     frontmatter = dict(source["frontmatter"])
+    tools = frontmatter.get("allowed-tools")
+    if isinstance(tools, list):
+        # The portable format is a space-separated string. Claude accepts both.
+        frontmatter["allowed-tools"] = " ".join(tools)
     body = str(source["body"]).rstrip() + "\n"
     body += _orchestration_pointer_block(source)
     return f"---\n{_dump_yaml(frontmatter)}---\n\n{body}"
@@ -124,6 +126,8 @@ def render_outputs() -> dict[Path, str]:
         if not isinstance(agents, dict):
             raise ValueError(f"{SOURCE_DIR / (directory + '.yaml')}: agents must be a mapping")
         for runtime_name, runtime_config in sorted(agents.items()):
+            if not isinstance(runtime_name, str) or not re.fullmatch(r"[a-z0-9-]+", runtime_name):
+                raise ValueError(f"{directory}: invalid agent runtime name {runtime_name!r}")
             if not isinstance(runtime_config, dict):
                 raise ValueError(f"{directory}: agents.{runtime_name} must be a mapping")
             outputs[SKILLS_ROOT / directory / "agents" / f"{runtime_name}.yaml"] = _dump_yaml(
@@ -163,6 +167,10 @@ def check_outputs(outputs: dict[Path, str]) -> int:
     for path, expected in outputs.items():
         if not path.exists() or path.read_text(encoding="utf-8") != expected:
             drifted.append(path.relative_to(REPO_ROOT))
+    for pattern in ("*/SKILL.md", "*/agents/*.yaml"):
+        for path in sorted(SKILLS_ROOT.glob(pattern)):
+            if path not in outputs:
+                drifted.append(path.relative_to(REPO_ROOT))
     if drifted:
         print("Generated skill artifacts are out of date:", file=sys.stderr)
         for path in drifted:

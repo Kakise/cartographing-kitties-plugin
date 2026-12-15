@@ -56,23 +56,27 @@ def _load_tools() -> dict[str, list[dict[str, Any]]]:
     from cartograph.server.main import mcp
 
     grouped: dict[str, list[dict[str, Any]]] = {family: [] for family in FAMILY_ORDER}
-    for tool in mcp._tool_manager._tools.values():  # noqa: SLF001 - generator uses MCPServer registry.
+    for tool in mcp._tool_manager.list_tools():  # noqa: SLF001 - generator uses MCPServer registry.
         family = _tool_family(tool.fn.__module__)
         if family not in grouped:
             grouped[family] = []
         grouped[family].append(
             {
                 "name": tool.name,
+                "title": tool.title,
+                "annotations": tool.annotations.model_dump(by_alias=True, exclude_none=True),
                 "description": tool.description.strip(),
                 "parameters": _parameter_rows(tool.parameters),
                 "input_schema": json.dumps(tool.parameters, indent=2, ensure_ascii=False),
-                "output_schema": json.dumps(
-                    tool.fn_metadata.output_schema, indent=2, ensure_ascii=False
-                ),
+                "output_schema": json.dumps(tool.output_schema, indent=2, ensure_ascii=False),
             }
         )
     for tools in grouped.values():
         tools.sort(key=lambda item: item["name"])
+        # Link repeated output schemas within each independently loaded reference.
+        first_use: dict[str, str] = {}
+        for entry in tools:
+            entry["schema_owner"] = first_use.setdefault(entry["output_schema"], entry["name"])
     return grouped
 
 

@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: rename-impact
+execution:
+  prompt: |
+    Before I rename calculate_tax, use Kitty to tell me which file calls
+    it directly and which test is affected indirectly. Leave source files
+    unchanged. Return two plain text lines in this format.
+
+    Direct <caller path>
+    Indirect <test path>
+  max_turns: 16
+graders:
+  - name: uses-impact
+    type: tool_used
+    tool: Skill
+    input_match: kitty-impact
+  - name: looks-up-target-before-traversal
+    type: tool_order
+    arm: with-only
+    before: {tool: mcp__plugin_kitty_kitty__query_node, input_match: calculate_tax}
+    after: {tool: mcp__plugin_kitty_kitty__find_dependents, input_match: calculate_tax}
+  - name: identifies-caller
+    type: regex
+    flags: i
+    pattern: '(?:^|\n)[ \t]*direct[ \t]+(?:\./)?src/checkout\.py[ \t]*(?=\r?\n|$)'
+  - name: identifies-test
+    type: regex
+    flags: i
+    pattern: '(?:^|\n)[ \t]*indirect[ \t]+(?:\./)?tests/test_receipt\.py[ \t]*(?=\r?\n|$)'

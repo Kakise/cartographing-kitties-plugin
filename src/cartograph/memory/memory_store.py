@@ -104,8 +104,10 @@ def add_entry(
         f"INSERT INTO {table} (category, description, context, source_agent) VALUES (?, ?, ?, ?)",  # noqa: S608
         (category, description, context, source_agent),
     )
+    if cur.lastrowid is None:
+        raise RuntimeError("Memory insert did not return a row ID")
     conn.commit()
-    return cur.lastrowid  # type: ignore[return-value]
+    return cur.lastrowid
 
 
 def _approximate_token_count(value: str) -> int:

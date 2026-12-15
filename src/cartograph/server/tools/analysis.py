@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from cartograph.server.main import get_store, mcp
+from cartograph.server import replies
+from cartograph.server.main import READ, get_store, mcp
 from cartograph.server.response_shape import (
     ResponseShape,
     apply_token_budget,
@@ -39,10 +40,10 @@ def _traverse(
     token_budget: int | None,
     cursor: str | None,
     limit: int | None,
-) -> dict[str, Any]:
+) -> replies.Traversal:
     """Shared traversal implementation for dependencies and dependents."""
     if error := validate_response_shape(response_shape):
-        return error
+        return replies.Traversal(**error)
 
     store = get_store()
     if store is None:
@@ -83,22 +84,24 @@ def _traverse(
         query_hash_value=qhash,
     )
     if cursor_error is not None:
-        return cursor_error
+        return replies.Traversal(**cursor_error)
 
     shape = cast(ResponseShape, response_shape)
-    return apply_token_budget(
-        {
-            "found": True,
-            source_key: {"id": node["id"], "qualified_name": node["qualified_name"]},
-            "count": len(page),
-            list_key: [summarise_node(item, response_shape=shape) for item in page],
-            "next_cursor": next_cursor,
-        },
-        token_budget,
+    return replies.Traversal(
+        **apply_token_budget(
+            {
+                "found": True,
+                source_key: {"id": node["id"], "qualified_name": node["qualified_name"]},
+                "count": len(page),
+                list_key: [summarise_node(item, response_shape=shape) for item in page],
+                "next_cursor": next_cursor,
+            },
+            token_budget,
+        )
     )
 
 
-@mcp.tool()
+@mcp.tool(title="Trace upstream dependencies", annotations=READ)
 async def find_dependencies(
     name: str,
     edge_kinds: list[str] | None = None,
@@ -107,7 +110,7 @@ async def find_dependencies(
     token_budget: int | None = None,
     cursor: str | None = None,
     limit: int | None = None,
-) -> dict[str, Any]:
+) -> replies.Traversal:
     """Find transitive dependencies of a node. Returns nodes this depends on."""
     return _traverse(
         name,
@@ -121,7 +124,7 @@ async def find_dependencies(
     )
 
 
-@mcp.tool()
+@mcp.tool(title="Find affected dependents", annotations=READ)
 async def find_dependents(
     name: str,
     edge_kinds: list[str] | None = None,
@@ -130,7 +133,7 @@ async def find_dependents(
     token_budget: int | None = None,
     cursor: str | None = None,
     limit: int | None = None,
-) -> dict[str, Any]:
+) -> replies.Traversal:
     """Find what depends on a node (impact analysis). Returns nodes that depend on this."""
     return _traverse(
         name,
@@ -149,7 +152,7 @@ def _is_file_path(entry: str) -> bool:
     return "/" in entry or entry.endswith((".py", ".ts", ".js"))
 
 
-@mcp.tool()
+@mcp.tool(title="Rank symbols by importance", annotations=READ)
 async def rank_nodes(
     scope: list[str] | None = None,
     kind: str | None = None,
@@ -158,7 +161,7 @@ async def rank_nodes(
     response_shape: str = "standard",
     token_budget: int | None = None,
     cursor: str | None = None,
-) -> dict[str, Any]:
+) -> replies.Ranking:
     """Rank nodes by importance (in-degree or transitive dependents).
 
     Parameters
@@ -181,7 +184,7 @@ async def rank_nodes(
     ``src/cartograph/server/tools/query.py`` for the canonical per-node schema.
     """
     if error := validate_response_shape(response_shape):
-        return error
+        return replies.Ranking(**error)
 
     store = get_store()
     if store is None:
@@ -242,6 +245,8 @@ async def rank_nodes(
         query_hash_value=qhash,
     )
     if cursor_error is not None:
-        return cursor_error
+        return replies.Ranking(**cursor_error)
 
-    return apply_token_budget({"ranked": page, "next_cursor": next_cursor}, token_budget)
+    return replies.Ranking(
+        **apply_token_budget({"ranked": page, "next_cursor": next_cursor}, token_budget)
+    )

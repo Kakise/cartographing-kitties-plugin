@@ -24,15 +24,79 @@ def test_marketplaces_install_the_same_kitty_plugin() -> None:
     assert codex_entry["source"] == {"source": "local", "path": "./plugins/kitty"}
     assert claude_entry["source"] == codex_entry["source"]["path"]
 
+    portable = json.loads((PLUGIN_ROOT / "plugin.json").read_text())
     codex = json.loads((PLUGIN_ROOT / ".codex-plugin/plugin.json").read_text())
     claude = json.loads((PLUGIN_ROOT / ".claude-plugin/plugin.json").read_text())
-    assert codex["name"] == claude["name"] == "kitty"
-    assert codex["version"] == claude["version"]
+    assert portable["name"] == codex["name"] == claude["name"] == "kitty"
+    assert portable["version"] == codex["version"] == claude["version"] == "3.0.0"
+    assert {"pypi.org", "files.pythonhosted.org", "huggingface.co"} <= set(claude["network"]["hosts"])
+    assert "network" not in portable and "network" not in codex
+    assert claude_entry["description"] == portable["description"]
+    assert claude_market["metadata"]["version"] == portable["version"]
+    assert codex_entry["category"] == codex["interface"]["category"]
     assert PLUGIN_ROOT / codex["skills"] == SKILLS_ROOT
-    assert (PLUGIN_ROOT / claude["commands"]).is_dir()
-    mcp = json.loads((PLUGIN_ROOT / codex["mcpServers"]).read_text())
-    assert "kitty" in mcp["mcpServers"]
-    assert mcp["mcpServers"] == claude["mcpServers"]
+
+    # Codex reads the extension in preference to the entire compatibility overlay.
+    openai = portable["extensions"]["com.openai"]
+    assert openai["interface"] == codex["interface"]
+    assert openai["onboardingSkill"] == codex["onboardingSkill"] == "./skills/kitty-index/SKILL.md"
+    assert codex["interface"]["displayName"] == claude["displayName"]
+    assert codex["interface"]["logo"] == codex["interface"]["composerIcon"] == claude["icon"]
+    for path in (openai["onboardingSkill"], claude["icon"]):
+        assert path.startswith("./")
+        target = (PLUGIN_ROOT / path).resolve()
+        assert target.is_relative_to(PLUGIN_ROOT)
+        assert target.is_file()
+
+
+def test_portable_and_native_discovery_use_one_stdio_server() -> None:
+    schema = "https://agent-plugins.org/schemas/1.0.0"
+    portable = json.loads((PLUGIN_ROOT / "plugin.json").read_text())
+    assert portable["$schema"] == f"{schema}/plugin.schema.json"
+    assert set(portable) <= {
+        "$schema",
+        "name",
+        "version",
+        "description",
+        "author",
+        "homepage",
+        "repository",
+        "license",
+        "keywords",
+        "extensions",
+    }
+    assert "mcpServers" not in portable["extensions"]["com.openai"]
+    codex = json.loads((PLUGIN_ROOT / ".codex-plugin/plugin.json").read_text())
+    claude = json.loads((PLUGIN_ROOT / ".claude-plugin/plugin.json").read_text())
+    assert codex["mcpServers"] == "./.mcp.json"
+    # Claude discovers .mcp.json and skills/ automatically.
+    assert not {"mcpServers", "commands", "skills"}.intersection(claude)
+    assert not (PLUGIN_ROOT / "commands").exists()
+
+    native = json.loads((PLUGIN_ROOT / ".mcp.json").read_text())
+    config = json.loads((PLUGIN_ROOT / "mcp.json").read_text())
+    assert set(config) == {"$schema", "mcpServers"}
+    assert config["$schema"] == f"{schema}/mcp.schema.json"
+    assert set(native["mcpServers"]) == set(config["mcpServers"]) == {"kitty"}
+    server = native["mcpServers"]["kitty"]
+    assert server == {
+        "type": "stdio",
+        "command": "uvx",
+        "args": ["--from", "cartographing-kittens>=3,<4", "cartographing-kittens"],
+    }
+    assert config["mcpServers"]["kitty"] == {
+        **server,
+        "env": {"KITTY_PLUGIN_ROOT": "${PLUGIN_ROOT}"},
+    }
+
+
+def test_manifest_check_rejects_marketplace_drift() -> None:
+    from scripts.generate_manifests import check_outputs, render_outputs
+
+    outputs = render_outputs()
+    for path in (".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"):
+        assert REPO_ROOT / path in outputs
+    assert check_outputs({REPO_ROOT / ".agents/plugins/marketplace.json": "{}"}) == 1
 
 
 def test_agent_manifest_declares_all_framework_agents() -> None:
@@ -81,7 +145,6 @@ def test_generated_harness_artifacts_are_current() -> None:
     checks = [
         ["scripts/generate_agents.py", "--check"],
         ["scripts/generate_skills.py", "--check"],
-        ["scripts/generate_commands.py", "--check"],
         ["scripts/generate_manifests.py", "--check"],
         ["scripts/generate_tool_reference.py", "--check"],
         ["scripts/validate_skills.py"],
@@ -190,13 +253,16 @@ def test_skill_frontmatter_declares_kitty_mcp_requirement() -> None:
 
         description = frontmatter.get("description")
         assert isinstance(description, str), f"{path}: description must be a string"
-        assert "Cartographing Kittens MCP server" in description, (
-            f"{path}: description must mention `Cartographing Kittens MCP server`"
-        )
+        compatibility = frontmatter.get("compatibility")
+        assert isinstance(compatibility, str), path
+        assert "Cartographing Kittens MCP server" in compatibility, path
 
-        requires = frontmatter.get("requires")
-        assert isinstance(requires, dict), f"{path}: requires must be a mapping"
-        mcp_servers = requires.get("mcp_servers")
-        assert isinstance(mcp_servers, list) and "kitty" in mcp_servers, (
-            f"{path}: requires.mcp_servers must include `kitty`"
-        )
+
+def test_each_graph_workflow_covers_direct_workspace_startup() -> None:
+    for path in SKILLS_ROOT.glob("*/SKILL.md"):
+        if path.parent.name in _UTILITY_SKILLS_WITHOUT_MCP_REQUIREMENT:
+            continue
+        body = path.read_text().split("---\n", 2)[2]
+        assert "references/workspace.md" in body, path
+        if path.parent.name in {"kitty-status", "kitty-plans"}:
+            assert "read-only" in body and "unbound" in body, path

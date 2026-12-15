@@ -1,19 +1,18 @@
 ---
 name: kitty-bump-version
-description: |
-  Cut a SemVer release for a project that derives its version from git tags (uv-dynamic-versioning, hatch-vcs, setuptools-scm). Picks the next version from commits since the previous tag, creates the annotated tag, pushes it, and optionally drives a `release: published` GitHub Actions publish workflow via `gh release create`. Use when the user says "cut a release", "bump the version", "tag vX.Y.Z", "publish to PyPI", or "/kitty:bump-version".
-when_to_use: |
-  Triggers: "release", "bump version", "cut a release", "tag vX.Y.Z", "publish to PyPI", "/kitty:bump-version". Only applies to projects with dynamic VCS-derived versioning — refuses to edit a hardcoded `version =` field. Skip when the user just wants to add a tag manually with no version-bump heuristic.
+description: Cut a SemVer release for a project with Git-derived versions when the user explicitly requests
+  a tag or release.
 argument-hint: '[major|minor|patch|vX.Y.Z] [--no-push] [--no-release]'
-allowed-tools:
-- Bash
-- Read
-- Grep
+disable-model-invocation: true
+allowed-tools: Read Grep
 metadata:
-  short-description: Tag-driven SemVer release for VCS-versioned Python projects.
+  short-description: Prepare a tag-based release.
 ---
 
-Cut a release for the current repository.
+Prepare a release for the current repository. Parse only the documented
+version and flag values. Never interpolate unchecked input into commands.
+Create tags, push or publish only within the user's explicit authorization.
+For a version recommendation alone, stop after proposing a version.
 
 ## Preconditions
 
@@ -43,9 +42,7 @@ Before doing anything, verify these and bail with an explanation if any fail:
    - Any `feat!:`, `BREAKING CHANGE:`, MCP-tool removal, schema change → MAJOR
    - Any `feat:`, new language, new skill, new migration → MINOR
    - Only `fix:`, `chore:`, `docs:`, dependency bumps → PATCH
-   Then ask the user to confirm via AskUserQuestion (skip the prompt when
-   running in a pipeline mode like `kitty:lfg` and pick the recommended
-   option silently).
+   Confirm any undecided release version with the user before tagging.
 
 ## Tag and push
 
@@ -68,7 +65,8 @@ gh release create vX.Y.Z \
   --notes "$(git log <previous-tag>..vX.Y.Z --format='- %s')"
 ```
 
-Skip this step when `--no-release` is passed or when `gh` is not available.
+Skip this step when `--no-release` or `--no-push` is passed, when publishing
+is outside the request, or when `gh` is unavailable.
 
 ## Report
 
