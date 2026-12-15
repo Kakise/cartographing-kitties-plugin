@@ -8,7 +8,31 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SKILLS_ROOT = REPO_ROOT / "plugins" / "kitty" / "skills"
+PLUGIN_ROOT = REPO_ROOT / "plugins" / "kitty"
+SKILLS_ROOT = PLUGIN_ROOT / "skills"
+
+
+def test_marketplaces_install_the_same_kitty_plugin() -> None:
+    codex_market = json.loads((REPO_ROOT / ".agents/plugins/marketplace.json").read_text())
+    claude_market = json.loads((REPO_ROOT / ".claude-plugin/marketplace.json").read_text())
+    assert codex_market["name"] == "cartographing-kittens"
+    assert claude_market["name"] == "cartographing-kitties"
+
+    codex_entry = next(p for p in codex_market["plugins"] if p["name"] == "kitty")
+    claude_entry = next(p for p in claude_market["plugins"] if p["name"] == "kitty")
+    assert codex_entry["policy"]["installation"] == "AVAILABLE"
+    assert codex_entry["source"] == {"source": "local", "path": "./plugins/kitty"}
+    assert claude_entry["source"] == codex_entry["source"]["path"]
+
+    codex = json.loads((PLUGIN_ROOT / ".codex-plugin/plugin.json").read_text())
+    claude = json.loads((PLUGIN_ROOT / ".claude-plugin/plugin.json").read_text())
+    assert codex["name"] == claude["name"] == "kitty"
+    assert codex["version"] == claude["version"]
+    assert PLUGIN_ROOT / codex["skills"] == SKILLS_ROOT
+    assert (PLUGIN_ROOT / claude["commands"]).is_dir()
+    mcp = json.loads((PLUGIN_ROOT / codex["mcpServers"]).read_text())
+    assert "kitty" in mcp["mcpServers"]
+    assert mcp["mcpServers"] == claude["mcpServers"]
 
 
 def test_agent_manifest_declares_all_framework_agents() -> None:
@@ -138,6 +162,13 @@ def _parse_skill_frontmatter(path: Path) -> dict[str, object]:
     data = yaml.safe_load(text[4:end]) or {}
     assert isinstance(data, dict), f"{path}: frontmatter must be a mapping"
     return data
+
+
+def test_explicit_only_skills_require_explicit_invocation_in_codex() -> None:
+    for path in SKILLS_ROOT.glob("*/SKILL.md"):
+        if _parse_skill_frontmatter(path).get("disable-model-invocation"):
+            metadata = yaml.safe_load((path.parent / "agents/openai.yaml").read_text())
+            assert metadata["policy"]["allow_implicit_invocation"] is False, path
 
 
 _UTILITY_SKILLS_WITHOUT_MCP_REQUIREMENT = frozenset(

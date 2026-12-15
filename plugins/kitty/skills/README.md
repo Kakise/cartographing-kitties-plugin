@@ -34,15 +34,10 @@ Skills in this catalog require the Cartographing Kittens MCP server. The workflo
 skills orchestrate MCP tools (`index_codebase`, `query_node`, `find_dependents`, `search`,
 `submit_annotations`, and related tools) and have no fallback if the server is not available.
 
-Install the server:
-
-```bash
-uvx cartographing-kittens
-```
-
-The server's MCP manifest lives in the
-[product repository](https://github.com/Kakise/cartographing-kitties-plugin) under
-`plugins/kitty/.mcp.json`.
+The [Codex and Claude Code plugins](../../../README.md#install-the-kitty-plugin) register
+the server automatically. Both launch `uvx cartographing-kittens` in the project directory.
+The Codex manifest references [`.mcp.json`](../.mcp.json) and the Claude Code manifest
+includes the same settings inline.
 
 ## Frontmatter schema
 

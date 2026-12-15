@@ -21,6 +21,8 @@ plugin:
 
 paths:
   commands: ./commands
+  skills: ./skills
+  mcp: ./.mcp.json
 
 mcp:
   command: uvx
@@ -40,8 +42,6 @@ interface:
     - Read
     - Write
   websiteURL: https://github.com/Kakise/cartographing-kitties-plugin
-  privacyPolicyURL: https://github.com/Kakise/cartographing-kitties-plugin
-  termsOfServiceURL: https://github.com/Kakise/cartographing-kitties-plugin
   defaultPrompt:
     - Map the main modules in this repo.
     - What depends on this symbol?

@@ -82,7 +82,9 @@ Authoritative sources:
 ```
 plugins/
   kitty/                         # Plugin root (marketplace layout)
-    .claude-plugin/plugin.json   # Plugin manifest (uvx-based MCP server)
+    .claude-plugin/plugin.json   # Claude Code commands and MCP server
+    .codex-plugin/plugin.json    # Codex skills and MCP configuration path
+    .mcp.json                    # Same uvx server as the Claude Code manifest
     skills/                      # Generated skills (from _source/skills)
       kitty/                     # Router skill — delegates to sub-skills
         SKILL.md
@@ -115,6 +117,7 @@ plugins/
 src/cartograph/                  # Python source (MCP server + core library)
 tests/                           # Test suite
 .claude-plugin/                  # Claude Code plugin marketplace manifest
+.agents/plugins/                 # Codex plugin marketplace manifest
 scripts/                         # Repo-level developer scripts
 ```
 

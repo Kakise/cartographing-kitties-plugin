@@ -26,6 +26,10 @@ requires:
 
 Cartographing Kittens LFG — autonomous pipeline. Run all steps in order.
 
+In Codex, follow the sibling `kitty-plan`, `kitty-work`, and `kitty-review` skills
+inline for the corresponding slash commands below. Keep the same gates and run
+journal. Skip Claude Code's agent dispatch scripts.
+
 ## Orchestration model
 
 `kitty:lfg` runs in **pipeline mode**: no `AskUserQuestion` prompts — every gated decision

@@ -15,6 +15,14 @@ requires:
 Cartographing Kittens gives you a graph-based mental model of the codebase. It knows about
 functions, classes, modules, imports, calls, and inheritance — not just text matches.
 
+## Using Kitty in Codex
+
+Resolve names like `kitty:explore` to the sibling skill `../kitty-explore/SKILL.md`
+(`$kitty:kitty-explore`). Use the installed `kitty` MCP tools by operation name.
+Run the steps inline, preserving entry checks, memory, and plan updates. Claude Code
+handles the Workflow and Task dispatch described below. For interactive decisions,
+use Codex's question tool when available or ask the user directly.
+
 ## When Cartographing Kittens beats grep/glob
 
 | You need... | Use |

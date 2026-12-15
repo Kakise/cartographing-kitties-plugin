@@ -1,5 +1,9 @@
 # Dispatch Policy — Complexity Tiering
 
+**In Codex**, perform the requested research, review, or annotation passes inline
+using the same graph context and checks. Skip Workflow probes, Task calls, and
+`*.orch.js` scripts. The model names and dispatch rules below apply to Claude Code.
+
 The single source of truth for how each dispatched item is routed to a
 `(model, effort)` tier. Orchestration scripts and skills point here; they never
 hard-code the rubric.

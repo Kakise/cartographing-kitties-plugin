@@ -4,22 +4,41 @@ AST-powered codebase intelligence for AI coding agents.
 
 Cartographing Kittens parses your code with [tree-sitter](https://tree-sitter.github.io/tree-sitter/), builds a structural graph in SQLite, and exposes it as an [MCP](https://modelcontextprotocol.io/) server. It answers questions that grep can't: *what depends on this function?*, *what breaks if I change this class?*, *show me all the auth-related code*.
 
-It is also available with a repo-local integration for **Claude Code**, plus a complete engineering workflow framework for brainstorm, plan, implement, and review loops powered by Cartographing Kittens.
+## Install the Kitty plugin
 
-## Install as Claude Code Plugin
+You can install `kitty` in **Codex**, **Claude Code**, or both. Each client loads the same
+[skills](./plugins/kitty/skills) and starts the MCP server with `uvx cartographing-kittens`.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and make sure `uvx` is on
+your `PATH`. The plugin handles MCP registration.
 
-Claude Code support is provided through [`plugins/kitty/.claude-plugin/plugin.json`](./plugins/kitty/.claude-plugin/plugin.json).
+Run the commands below in your terminal. **For a local checkout**, run them from the repository
+root and replace `Kakise/cartographing-kitties-plugin` with `./` in each `marketplace add` command.
+Keep the marketplace names as shown. Codex uses `cartographing-kittens` and Claude Code uses
+`cartographing-kitties`.
 
-The Claude plugin layout under [`plugins/kitty`](./plugins/kitty) provides the framework components used by Claude Code:
+### Codex CLI
 
-- `commands/`
-- `skills/`
-- `agents/`
-- `.mcp.json`
+```bash
+codex plugin marketplace add Kakise/cartographing-kitties-plugin
+codex plugin add kitty@cartographing-kittens
+```
 
-The framework subagents are part of the repository. Their canonical source lives in
-[`plugins/kitty/_source/agents`](./plugins/kitty/_source/agents) and they are generated as
-markdown files under [`plugins/kitty/agents`](./plugins/kitty/agents).
+You can also select **Cartographing Kittens** in `/plugins` after adding the marketplace.
+Start a new Codex session in the project you want to explore and try
+`$kitty:kitty-explore Map the main modules in this project.`
+Codex runs the workflow steps inline. Use the `$` picker to explicitly start
+`kitty-annotate`, `kitty-work`, or `kitty-lfg`.
+
+### Claude Code
+
+```bash
+claude plugin marketplace add Kakise/cartographing-kitties-plugin
+claude plugin install kitty@cartographing-kitties
+```
+
+Start a new Claude Code session in your project and run `/kitty:kitty-index`.
+Claude Code also loads the [slash commands](./plugins/kitty/commands) and
+[framework agents](./plugins/kitty/agents) for delegated workflows.
 
 ## Generated Plugin Assets
 
@@ -30,7 +49,7 @@ Agents, skills, and command prompts are generated from YAML sources:
 | Agents | `plugins/kitty/_source/agents/*.yaml` | Claude markdown in `plugins/kitty/agents/` |
 | Skills | `plugins/kitty/_source/skills/*.yaml` | `plugins/kitty/skills/*/SKILL.md` |
 | Commands | `plugins/kitty/_source/commands/*.yaml` | Claude command markdown in `plugins/kitty/commands/` |
-| Plugin manifests | `plugins/kitty/_source/manifests/plugin.yaml` | `.claude-plugin` and `.mcp.json` manifests |
+| Plugin manifests | `plugins/kitty/_source/manifests/plugin.yaml` | [Codex](./plugins/kitty/.codex-plugin/plugin.json), [Claude Code](./plugins/kitty/.claude-plugin/plugin.json), and [MCP](./plugins/kitty/.mcp.json) manifests |
 
 Regenerate after editing sources:
 
@@ -192,17 +211,18 @@ You: Find all authentication-related code
 
 ### Build a feature — Full pipeline
 
-The recommended workflow for building features:
+The examples below use Claude Code slash commands. In Codex, select the matching
+skill with `$`, for example `$kitty:kitty-plan Add rate limiting to the API`.
 
 **Step 1: Brainstorm** (optional but recommended for ambiguous features)
 ```
-/kitty:brainstorm Add rate limiting to the API
+/kitty:kitty-brainstorm Add rate limiting to the API
 ```
 Builds structural context for the target area, then uses the framework research workflow to refine requirements. Produces a requirements document.
 
 **Step 2: Plan**
 ```
-/kitty:plan Add rate limiting to the API
+/kitty:kitty-plan Add rate limiting to the API
 ```
 Produces an implementation plan with ordered units, test scenarios, and file paths. When the
 runtime supports delegation cleanly, the framework may use the generated research subagents;
@@ -210,7 +230,7 @@ otherwise the orchestrator runs inline from the same workflow contract.
 
 **Step 3: Work**
 ```
-/kitty:work
+/kitty:kitty-work
 ```
 Executes the plan with Cartographing Kittens-first workflow steps. The inline-first path:
 1. Calls `get_file_structure` and `query_node` on target files
@@ -222,7 +242,7 @@ Delegation remains framework-supported, but it is runtime-specific rather than g
 
 **Step 4: Review**
 ```
-/kitty:review
+/kitty:kitty-review
 ```
 Builds structural review context and applies the review workflow. The generated reviewer subagents
 remain part of the framework, but the orchestrator must still make sense in an inline execution path.
@@ -232,7 +252,7 @@ remain part of the framework, but the orchestrator must still make sense in an i
 Skip all interaction and let Cartographing Kittens handle everything:
 
 ```
-/kitty:lfg Add rate limiting to the API
+/kitty:kitty-lfg Add rate limiting to the API
 ```
 
 This chains plan, work, and review from the same workflow contract. Runtime-specific delegation
@@ -357,8 +377,8 @@ Cartographing Kittens builds a knowledge graph in three phases:
 ## Development
 
 ```bash
-git clone https://github.com/Kakise/cartographing-kittens.git
-cd cartographing-kittens
+git clone https://github.com/Kakise/cartographing-kitties-plugin.git
+cd cartographing-kitties-plugin
 uv sync
 ```
 

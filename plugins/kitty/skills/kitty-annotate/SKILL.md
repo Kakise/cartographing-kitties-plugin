@@ -45,6 +45,10 @@ descriptions so that `search` returns meaningful results for domain queries.
 The annotate skill orchestrator owns all MCP tool calls. The annotator agent receives
 pre-fetched context and returns annotation results as JSON.
 
+In Codex, process each batch inline using the annotation format in step 5, including
+for large codebases. Skip Claude Code agent dispatch and keep all reads and writes
+on the MCP server.
+
 ## MCP-only execution
 
 Annotation must use the Cartographing Kittens MCP tools exclusively.

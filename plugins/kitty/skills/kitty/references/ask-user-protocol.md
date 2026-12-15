@@ -5,6 +5,10 @@ Every interactive prompt site in the kitty skills must follow this protocol so t
 clarifications, decisions, and handoff menus look and feel the same across the
 plugin.
 
+**Codex** uses its available question tool for interactive choices. If that tool
+is unavailable, present the same choices in chat and wait for the user. The
+`AskUserQuestion` parameters below apply to Claude Code.
+
 The protocol exists because Claude Code now ships a first-class
 [`AskUserQuestion`](https://www.atcyrus.com/stories/claude-code-ask-user-question-tool-guide)
 tool that renders multiple-choice prompts with labels, descriptions, optional
