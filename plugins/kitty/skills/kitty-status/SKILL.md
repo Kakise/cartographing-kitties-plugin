@@ -8,6 +8,8 @@ metadata:
   short-description: Inspect graph and memory status.
 ---
 
+> **Hermes Agent** Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Inspect project status
 
 This is a read-only check. If the [workspace](../kitty/references/workspace.md)

@@ -9,6 +9,9 @@ metadata:
   short-description: Prepare a tag-based release.
 ---
 
+> **Hermes Agent** Run only on explicit user request.
+> Use the user's input for unexpanded arguments.
+
 Prepare a release for the current repository. Parse only the documented
 version and flag values. Never interpolate unchecked input into commands.
 Create tags, push or publish only within the user's explicit authorization.

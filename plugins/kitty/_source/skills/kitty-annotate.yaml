@@ -41,7 +41,7 @@ body: |
   The annotate skill orchestrator owns all MCP tool calls. The annotator agent receives
   pre-fetched context and returns annotation results as JSON.
 
-  In Codex, process each batch inline using the annotation fields in step 5, including
+  In Codex and Hermes, process each batch inline using the annotation fields in step 5, including
   for large codebases. Skip Claude Code agent dispatch and keep all reads and writes
   on the MCP server.
 

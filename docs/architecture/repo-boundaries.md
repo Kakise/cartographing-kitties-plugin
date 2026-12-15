@@ -23,11 +23,16 @@ Changes here should improve the reusable code-intelligence system itself.
 
 It owns:
 
-- Agent Plugins, Codex and Claude Code manifests and MCP configuration
+- Portable Agent Plugins manifests with Codex and Hermes extensions, native compatibility files and MCP configuration
 - optional mocked behavior evaluations
 - framework subagent prompts (sourced from `_source/agents/*.yaml`)
 - skill content (sourced from `_source/skills/*.yaml`)
 - workflow conventions
+
+Hermes Agent installs this directory directly and reads `plugin.json` and
+`mcp.json`. Its approval settings and timeout live under
+`extensions.com.nousresearch.hermes`. A native `plugin.yaml` here would
+override portable discovery. Keep the authoring YAML under `_source/`.
 
 Both marketplaces point to this directory. The Codex catalog is
 [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json) and the Claude Code
@@ -60,7 +65,7 @@ Rules:
 ## Rule of Thumb
 
 - If a change adds or changes a reusable AST/MCP capability, it belongs in `src/cartograph/`.
-- If a change alters how Codex or Claude Code invokes that capability, it belongs in
+- If a change alters how Codex, Claude Code or Hermes Agent invokes that capability, it belongs in
   `plugins/kitty/` or the plugin docs.
 - If a change touches skill content or the skills catalog convention, edit
   `plugins/kitty/_source/skills/*.yaml` and regenerate.

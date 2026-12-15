@@ -106,13 +106,28 @@ def _orchestration_pointer_block(source: dict[str, Any]) -> str:
     return "\n## Orchestration\n\n" + "\n".join(lines) + "\n"
 
 
+def _hermes_guidance(frontmatter: dict[str, Any]) -> str:
+    """Hermes scopes file reads to one skill and does not enforce Claude invocation flags."""
+    lines: list[str] = []
+    if frontmatter.get("disable-model-invocation"):
+        request = "Run only on explicit user request"
+        if frontmatter["name"] == "kitty-work":
+            request += " or as part of a user-requested `kitty-lfg` run"
+        lines.append(request + ".")
+    if frontmatter.get("argument-hint"):
+        lines.append("Use the user's input for unexpanded arguments.")
+    if "Cartographing Kittens MCP" in frontmatter.get("compatibility", ""):
+        lines.append('Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.')
+    return "> **Hermes Agent** " + "\n> ".join(lines) + "\n\n" if lines else ""
+
+
 def _render_skill(source: dict[str, Any]) -> str:
     frontmatter = dict(source["frontmatter"])
     tools = frontmatter.get("allowed-tools")
     if isinstance(tools, list):
         # The portable format is a space-separated string. Claude accepts both.
         frontmatter["allowed-tools"] = " ".join(tools)
-    body = str(source["body"]).rstrip() + "\n"
+    body = _hermes_guidance(frontmatter) + str(source["body"]).rstrip() + "\n"
     body += _orchestration_pointer_block(source)
     return f"---\n{_dump_yaml(frontmatter)}---\n\n{body}"
 
@@ -143,7 +158,7 @@ def bootstrap_from_current() -> None:
         source: dict[str, Any] = {
             "directory": skill_path.parent.name,
             "frontmatter": frontmatter,
-            "body": body,
+            "body": body.removeprefix(_hermes_guidance(frontmatter)),
         }
         agents_dir = skill_path.parent / "agents"
         if agents_dir.exists():

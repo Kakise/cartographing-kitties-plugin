@@ -7,6 +7,14 @@
   },
   "description": "Map a repository, trace callers and dependencies, and plan changes with a local code graph.",
   "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "kitty": {
+          "timeout": 300,
+          "trust": "untrusted"
+        }
+      }
+    },
     "com.openai": {
       "interface": {
         "brandColor": "#FFB331",

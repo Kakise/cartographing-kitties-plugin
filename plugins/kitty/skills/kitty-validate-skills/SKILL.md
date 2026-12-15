@@ -8,6 +8,8 @@ metadata:
   short-description: Audit skill files and references.
 ---
 
+> **Hermes Agent** Use the user's input for unexpanded arguments.
+
 # Validate a skill collection
 
 Use the directory from $ARGUMENTS, or look in `plugins/*/skills/`,

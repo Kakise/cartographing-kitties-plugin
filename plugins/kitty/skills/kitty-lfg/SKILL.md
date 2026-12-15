@@ -11,18 +11,22 @@ metadata:
   short-description: Run the full engineering workflow.
 ---
 
+> **Hermes Agent** Run only on explicit user request.
+> Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Run Kitty autonomously
 
 Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
 Verify the intended worktree and reuse the initial index result for this phase.
 
-Treat $ARGUMENTS as the task. This explicit invocation authorizes the three
+Treat $ARGUMENTS as the task. An explicit request authorizes the three
 workflow phases and their safe fixes. Preserve the user's scope and host
 permissions. Do not prompt for routine choices. Record blocked items and
 their reasons instead of assuming missing permission.
 
 Use the linked sibling instructions inline, including explicit-only skills.
-In Codex skip Claude Code dispatch scripts. Never require background agents.
+In Codex and Hermes skip Claude Code dispatch scripts. Never require background agents.
 On hosts without argument substitution use the user's request as input.
 
 ## Run and memory

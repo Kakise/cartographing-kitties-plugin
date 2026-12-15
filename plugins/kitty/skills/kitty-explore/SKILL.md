@@ -12,6 +12,9 @@ metadata:
   short-description: Explore modules, symbols and calls.
 ---
 
+> **Hermes Agent** Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Explore the project
 
 Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).

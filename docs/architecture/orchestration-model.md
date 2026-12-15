@@ -1,8 +1,8 @@
 # Orchestration model — run boundaries, bundle handoff, dispatch paths
 
 This document describes how the `kitty` conductor orchestrates the Claude Code workflow
-pipeline. Codex loads the same skills and MCP server and handles the work inline.
-The Workflow and Task dispatch paths below are specific to Claude Code. In both clients,
+pipeline. Codex and Hermes Agent load the same skills and MCP server and work inline.
+The Workflow and Task dispatch paths below are specific to Claude Code. In all three clients,
 the **main-loop orchestrator is the sole MCP client**.
 
 ## The conductor

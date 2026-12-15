@@ -13,6 +13,10 @@ metadata:
   short-description: Execute and verify an approved plan.
 ---
 
+> **Hermes Agent** Run only on explicit user request or as part of a user-requested `kitty-lfg` run.
+> Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Execute a plan
 
 Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
@@ -67,7 +71,7 @@ Attach the journal at `.pawprints/runs/<run-id>/`, recording the absolute plan p
 
 ## Optional delegation
 
-Run inline by default, including in Codex. In Claude Code, only delegate if workers
+Run inline by default, including in Codex and Hermes. In Claude Code, only delegate if workers
 can write the assigned files and the tasks have disjoint ownership. Give each
 worker a scoped section of the [context bundle](../kitty/references/bundle-format.md).
 Use [work.orch.js](../kitty/references/workflows/work.orch.js) with

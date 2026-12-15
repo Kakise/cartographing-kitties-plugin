@@ -10,6 +10,9 @@ metadata:
   short-description: Enrich the graph for semantic search.
 ---
 
+> **Hermes Agent** Run only on explicit user request.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Cartographing Kittens: Annotate
 
 Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
@@ -30,7 +33,7 @@ descriptions so that `search` returns meaningful results for domain queries.
 The annotate skill orchestrator owns all MCP tool calls. The annotator agent receives
 pre-fetched context and returns annotation results as JSON.
 
-In Codex, process each batch inline using the annotation fields in step 5, including
+In Codex and Hermes, process each batch inline using the annotation fields in step 5, including
 for large codebases. Skip Claude Code agent dispatch and keep all reads and writes
 on the MCP server.
 

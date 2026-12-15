@@ -48,7 +48,7 @@ body: |
   - **Attach the run journal.** Lazily create/attach `.pawprints/runs/<run-id>/` if the
     conductor did not, recording the absolute `plan_path` in the journal header.
 
-  Run the steps inline on any host. In Codex, skip Workflow scripts and apply
+  Run the steps inline on any host. In Codex and Hermes, skip Workflow scripts and apply
   their checks inline. In Claude Code, use the referenced scripts only when
   delegating. Keep all MCP calls in the main conversation. For interactive
   decisions use `AskUserQuestion` when available or ask the user directly.

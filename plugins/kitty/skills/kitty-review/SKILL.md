@@ -12,12 +12,15 @@ metadata:
   short-description: Review a diff and trace affected code.
 ---
 
+> **Hermes Agent** Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Cartographing Kittens: Review
 
 Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
 Verify the intended worktree and reuse the initial index result for this phase.
 
-Perform each pass inline on any host. In Codex skip Workflow scripts and apply
+Perform each pass inline on any host. In Codex and Hermes skip Workflow scripts and apply
 their checks inline. In Claude Code use the referenced scripts only when delegating.
 For interactive decisions use `AskUserQuestion` when available or ask the user directly.
 

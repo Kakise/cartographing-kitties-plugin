@@ -9,6 +9,9 @@ metadata:
   short-description: Check progress across plans.
 ---
 
+> **Hermes Agent** Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Check plan progress
 
 This is a read-only check. If the [workspace](../kitty/references/workspace.md)

@@ -10,6 +10,10 @@ metadata:
   short-description: Index the project graph.
 ---
 
+> **Hermes Agent** Run only on explicit user request.
+> Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Index the project
 
 Treat $ARGUMENTS as a mode, never a shell command. Follow

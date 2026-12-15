@@ -13,6 +13,9 @@ metadata:
   short-description: Plan implementation and verification.
 ---
 
+> **Hermes Agent** Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Cartographing Kittens: Plan
 
 Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
@@ -33,7 +36,7 @@ gate runs at the top of the body regardless (spec §7):
 - **Attach the run journal.** Lazily create/attach `.pawprints/runs/<run-id>/` if the
   conductor did not, recording the absolute `plan_path` in the journal header.
 
-Run the steps inline on any host. In Codex, skip Workflow scripts and apply
+Run the steps inline on any host. In Codex and Hermes, skip Workflow scripts and apply
 their checks inline. In Claude Code, use the referenced scripts only when
 delegating. Keep all MCP calls in the main conversation. For interactive
 decisions use `AskUserQuestion` when available or ask the user directly.

@@ -28,7 +28,7 @@ body: |
   ## Choose a skill
 
   Open the linked sibling `SKILL.md` relative to this file. For example, Claude
-  Code exposes `/kitty:kitty-explore` and Codex exposes `$kitty:kitty-explore`.
+  Code and Hermes expose `/kitty:kitty-explore`. Codex exposes `$kitty:kitty-explore`.
   With no host-specific runner, follow the steps inline. A task marked explicit
   requires a direct request. Offer it as a next step when appropriate.
 
@@ -64,7 +64,7 @@ body: |
   4. For interactive decisions use the host's question tool or ask directly.
      In pipeline mode resolve routine choices silently within the user's scope.
      See [question guidance](references/ask-user-protocol.md).
-  5. In Codex, run passes inline. In Claude Code, delegation is optional.
+  5. In Codex and Hermes, run passes inline. In Claude Code, delegation is optional.
      For delegation, prepare [one context bundle](references/bundle-format.md)
      and pass the absolute path, item IDs and [tiers](references/dispatch-policy.md).
      Use Workflow when available, Agent as fallback, otherwise perform the same

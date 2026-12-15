@@ -90,6 +90,31 @@ def test_portable_and_native_discovery_use_one_stdio_server() -> None:
     }
 
 
+def test_hermes_loads_the_portable_plugin_with_a_matching_local_policy() -> None:
+    # Native manifests take precedence over portable discovery in Hermes.
+    assert not any((PLUGIN_ROOT / name).exists() for name in ("plugin.yaml", "plugin.yml"))
+    plugin = json.loads((PLUGIN_ROOT / "plugin.json").read_text())
+    servers = json.loads((PLUGIN_ROOT / "mcp.json").read_text())["mcpServers"]
+    policies = plugin["extensions"]["com.nousresearch.hermes"]["servers"]
+    assert policies.keys() == servers.keys()
+    assert policies["kitty"] == {"trust": "untrusted", "timeout": 300}
+    assert servers["kitty"]["type"] == "stdio"
+    assert servers["kitty"]["env"]["KITTY_PLUGIN_ROOT"] == "${PLUGIN_ROOT}"
+
+
+def test_hermes_direct_entries_use_scoped_references_and_explicit_consent() -> None:
+    for path in SKILLS_ROOT.glob("*/SKILL.md"):
+        frontmatter = _parse_skill_frontmatter(path)
+        body = path.read_text().split("---\n", 2)[2]
+        if "compatibility" in frontmatter:
+            assert 'skill_view(name="kitty:kitty", file_path="references/workspace.md")' in body, path
+        if frontmatter.get("disable-model-invocation"):
+            assert "explicit user request" in body, path
+    workspace = (SKILLS_ROOT / "kitty/references/workspace.md").read_text()
+    assert "mcp__kitty__index_codebase" in workspace
+    assert 'skill_view(name="kitty:kitty-plan")' in workspace
+
+
 def test_manifest_check_rejects_marketplace_drift() -> None:
     from scripts.generate_manifests import check_outputs, render_outputs
 

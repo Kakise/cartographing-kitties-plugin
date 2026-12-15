@@ -11,7 +11,7 @@ published 3.x server. Use the local build instructions before release.
 
 ## Install the Kitty plugin
 
-You can install `kitty` in **Codex**, **Claude Code**, or both. Each client loads the same
+You can install `kitty` in **Codex**, **Claude Code** or **Hermes Agent**. Each client loads the same
 [skills](./plugins/kitty/skills) and starts the server with
 `uvx --from "cartographing-kittens>=3,<4" cartographing-kittens`.
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and make sure `uvx` is on
@@ -48,6 +48,30 @@ claude plugin install kitty@cartographing-kitties
 
 Start a new Claude Code session in your project and run `/kitty:kitty-index`.
 Claude Code can delegate research and review to the [framework agents](./plugins/kitty/agents).
+
+### Hermes Agent
+
+Install the plugin subdirectory with [Hermes Agent](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.4)
+(tested with 1.0.4). These commands use the default branch once V3 is merged
+and the 3.x server is on PyPI. For a local build, see the
+[Hermes preview instructions](docs/migrations/v3.md#test-hermes-before-release).
+
+```bash
+hermes plugins install Kakise/cartographing-kitties-plugin/plugins/kitty --no-enable
+hermes plugins enable kitty
+hermes plugins show kitty
+```
+
+Start a new interactive Hermes session in the project. Run `/kitty:kitty-index`,
+verify the returned project path, then try `/kitty:kitty-status`. Hermes loads
+the skills and local MCP server together. A manual `mcp_servers.kitty` entry
+in your profile takes precedence. Remove duplicate registrations to use the
+packaged server.
+
+Kitty requests approval for MCP calls, including reads. Hermes can remember a
+grant for the session. An unattended call without a grant can fail. The
+five-minute tool timeout allows for an initial index of a large project.
+Workflows run inline and keep Claude-specific delegation disabled.
 
 ### Portable clients
 
@@ -165,7 +189,7 @@ Notes:
 
 ## Skills
 
-Use the skill name after `/kitty:` in Claude Code or `$kitty:` in Codex.
+Use the skill name after `/kitty:` in Claude Code or Hermes Agent, or `$kitty:` in Codex.
 For example, ask `$kitty:kitty-impact What calls calculate_tax?` Explicit
 entries require a direct request. Other skills can also trigger from a question.
 
@@ -205,7 +229,7 @@ You: Find all authentication-related code
 
 ### Build a feature — Full pipeline
 
-The examples below use Claude Code slash commands. In Codex, select the matching
+The examples below use Claude Code and Hermes Agent slash commands. In Codex, select the matching
 skill with `$`, for example `$kitty:kitty-plan Add rate limiting to the API`.
 
 **Step 1: Brainstorm** (optional but recommended for ambiguous features)

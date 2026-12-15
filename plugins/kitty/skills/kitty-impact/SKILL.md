@@ -11,6 +11,9 @@ metadata:
   short-description: Trace dependencies and assess change impact.
 ---
 
+> **Hermes Agent** Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
+
 # Cartographing Kittens: Impact Analysis
 
 Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).

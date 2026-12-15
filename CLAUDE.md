@@ -42,7 +42,7 @@ AST-powered codebase intelligence framework for AI coding agents.
 ## Plugin authoring
 
 Keep the native and portable distributions in `plugins/kitty/` aligned.
-The release targets Agent Plugins 1.0, Claude Code and Codex. The marketplace
+The release targets Agent Plugins 1.0, Claude Code, Codex and Hermes Agent. The marketplace
 IDs remain `cartographing-kitties` for Claude and `cartographing-kittens` for Codex.
 
 - Edit `plugins/kitty/_source/skills/*.yaml` and run `uv run python scripts/generate_skills.py`.
@@ -50,7 +50,9 @@ IDs remain `cartographing-kitties` for Claude and `cartographing-kittens` for Co
   and single internal hyphens. Keep descriptions short and put runtime requirements
   in `compatibility`. Use relative links and keep bodies under 500 lines. Run
   `uv run python scripts/validate_skills.py`.
-- Claude adds the namespace. Use `/kitty:kitty-plan` or `$kitty:kitty-plan` in Codex.
+- Use `/kitty:kitty-plan` in Claude Code and Hermes Agent or `$kitty:kitty-plan` in Codex.
+  Hermes reads shared references via `skill_view` scoped to `kitty:kitty`.
+  Keep its server policy in the portable manifest extension.
   Pair explicit invocation with Codex's `allow_implicit_invocation: false`. Use
   `allowed-tools` only for intentional preapprovals. The main conversation runs
   graph operations. Framework agents take a bundle and never call MCP.

@@ -82,7 +82,7 @@ body: |
 
   ## Optional delegation
 
-  Run inline by default, including in Codex. In Claude Code, only delegate if workers
+  Run inline by default, including in Codex and Hermes. In Claude Code, only delegate if workers
   can write the assigned files and the tasks have disjoint ownership. Give each
   worker a scoped section of the [context bundle](../kitty/references/bundle-format.md).
   Use [work.orch.js](../kitty/references/workflows/work.orch.js) with
