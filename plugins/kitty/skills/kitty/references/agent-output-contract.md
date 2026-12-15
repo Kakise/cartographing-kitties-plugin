@@ -46,12 +46,12 @@ multi-agent output. Agent-specific content lives inside
   `findings_or_observations`, each with `qualified_name`, `summary`, `tags`,
   `role`, and `failed`. Skip the wrapper's `confidence` field — annotators
   return per-node confidence inside each entry instead.
-- **Researchers** (the four `librarian-kitten-*`) return observation
+- **Researchers** (a `librarian-kitten` under one of four lenses) return observation
   sections — `Technology & stack`, `Architecture`, `Patterns`, `Key files`,
   `Dependencies`, `Conventions`, `Memory lessons` — encoded as objects in
   `findings_or_observations`. The wrapper-level `summary` is the
   research-question answer.
-- **Reviewers** (the four `expert-kitten-*`) return findings — each with
+- **Reviewers** (the five `expert-kitten-*`) return findings — each with
   `severity` (`P0`–`P3`), `category`, `location`, `issue`, `guidance`,
   `confidence`, and `autofix_class`. The wrapper-level `confidence` is
   optional; per-finding confidence is what gates severity.

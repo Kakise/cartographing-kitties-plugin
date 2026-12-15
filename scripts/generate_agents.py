@@ -26,7 +26,7 @@ SOURCE_DIR = PLUGIN_ROOT / "_source" / "agents"
 TEMPLATE_DIR = PLUGIN_ROOT / "_source" / "templates"
 CLAUDE_AGENT_DIR = PLUGIN_ROOT / "agents"
 MANIFEST_PATH = CLAUDE_AGENT_DIR / "manifest.json"
-SUBGRAPH_CONTEXT_POINTER = "plugins/kitty/skills/kitty/references/subgraph-context-format.md"
+SUBGRAPH_CONTEXT_POINTER = "../skills/kitty/references/bundle-format.md"
 # Valid color values per https://code.claude.com/docs/en/sub-agents — `color` accepts
 # red, blue, green, yellow, purple, orange, pink, or cyan. Other values fall back to the
 # default in Claude Code's UI.
@@ -116,23 +116,14 @@ def _load_agent_sources() -> list[dict[str, Any]]:
                 f"{path}: color `{color}` not in Claude Code's accepted set "
                 f"({', '.join(sorted(VALID_AGENT_COLORS))})"
             )
-        # Optional orchestration-model keys (additive; absent on current sources so output
-        # is unchanged). `lens` is a list of librarian lenses; `default_model`/`default_effort`
-        # are the orchestrator's per-agent dispatch hints. Normalise to None/[] so the
-        # template variables are always defined.
-        lens = agent.get("lens")
-        if lens is None:
-            agent["lens"] = []
-        elif isinstance(lens, str):
-            agent["lens"] = [item.strip() for item in lens.split(",") if item.strip()]
-        elif isinstance(lens, list):
-            agent["lens"] = [str(item) for item in lens]
-        else:
-            raise ValueError(f"{path}: lens must be a string or list, got {type(lens).__name__}")
-        agent.setdefault("default_model", None)
-        agent.setdefault("default_effort", None)
-        agent.setdefault("framework_status", "active-framework-agent")
-        agent.setdefault("runtime_support", {"claude_code": "directory-discovered"})
+        if agent["name"] != path.stem:
+            raise ValueError(f"{path}: name must match filename")
+        if agent["claude_model"] not in {"inherit", "haiku", "sonnet", "opus"}:
+            raise ValueError(f"{path}: use a supported Claude model alias")
+        if agent.get("effort") not in {"low", "medium", "high", "xhigh", "max"}:
+            raise ValueError(f"{path}: invalid effort")
+        if "Read" not in agent["tools"] or set(agent["tools"]) - {"Read", "Grep", "Glob"}:
+            raise ValueError(f"{path}: framework agents require read-only bundle access")
         agent.setdefault("runtimes", {"claude_code": "directory-discovered"})
         agent.setdefault("expected_context_pointer", SUBGRAPH_CONTEXT_POINTER)
         sources.append(agent)
@@ -185,14 +176,10 @@ def bootstrap_from_current() -> None:
             "name": name,
             "description": str(frontmatter["description"]).strip(),
             "role": manifest_roles.get(name, "research"),
-            "claude_model": str(frontmatter.get("model", "claude-sonnet-4-6")),
+            "claude_model": str(frontmatter.get("model", "sonnet")),
+            "effort": frontmatter.get("effort", "medium"),
             "tools": _normalise_tools(frontmatter.get("tools")),
             "color": frontmatter.get("color"),
-            "framework_status": frontmatter.get("framework_status", "active-framework-agent"),
-            "runtime_support": frontmatter.get(
-                "runtime_support",
-                {"claude_code": "directory-discovered"},
-            ),
             "runtimes": manifest_runtimes.get(
                 name,
                 {"claude_code": "directory-discovered"},

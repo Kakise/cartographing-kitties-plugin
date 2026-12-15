@@ -246,7 +246,7 @@ def test_normal_run_completes(script: Path) -> None:
 
 
 @pytest.mark.skipif(NODE is None, reason="node not on PATH — behavioral run skipped")
-@pytest.mark.parametrize("mode", ["throw", "null", "invalid"])
+@pytest.mark.parametrize("mode", ["throw", "null", "invalid", "missing-status", "wrong-type"])
 @pytest.mark.parametrize("script", ORCH_SCRIPTS, ids=SCRIPT_IDS)
 def test_fault_run_records_failure_not_drop(script: Path, mode: str) -> None:
     """A throwing / null / schema-invalid agent for one item must be journaled as failed,
@@ -274,3 +274,67 @@ def test_fault_run_records_failure_not_drop(script: Path, mode: str) -> None:
         assert "correctness" in ledger_ids, (
             f"{script.name} mode={mode}: faulted item missing from ledger {ledger_ids}"
         )
+
+
+@pytest.mark.skipif(NODE is None, reason="node not on PATH")
+def test_verification_failure_never_counts_as_a_clean_review() -> None:
+    result = _run(WORKFLOWS_DIR / "review.orch.js", "verify-null")["result"]
+    assert result["failed"] == ["correctness"]
+    item = next(entry for entry in result["ledger"] if entry["id"] == "correctness")
+    assert item["attempts"] == 2
+
+
+@pytest.mark.skipif(NODE is None, reason="node not on PATH")
+def test_work_requires_all_items_and_both_review_gates() -> None:
+    script = WORKFLOWS_DIR / "work.orch.js"
+    report = _run(script, "normal")
+    assert report["result"]["bothGatesPass"] is True
+    implementers = [call for call in report["calls"] if call["phase"] == "Implement"]
+    assert implementers and all("agentType" not in call for call in implementers)
+    partial = _run(script, "null")["result"]
+    assert partial["failed"] == ["correctness"]
+    assert partial["bothGatesPass"] is False
+
+
+@pytest.mark.skipif(NODE is None, reason="node not on PATH")
+@pytest.mark.parametrize("script", ORCH_SCRIPTS, ids=SCRIPT_IDS)
+def test_empty_payload_is_only_a_success_for_clean_reviews(script: Path) -> None:
+    result = _run(script, "empty")["result"]
+    first = result["ledger"][0]
+    if script.name == "review.orch.js":
+        assert first["status"] == "done"
+        assert not result["failed"]
+    else:
+        assert first["status"] == "failed"
+        assert first["attempts"] == 2
+        assert result["failed"] == ["correctness"]
+        if script.name == "work.orch.js":
+            assert not result["bothGatesPass"]
+
+
+def _check_context_request(entry: dict) -> None:
+    assert entry["status"] == "needs_context"
+    assert entry["summary"] == "Missing caller"
+    assert entry["needs_more_context"] == [{"tool": "query_node", "args": {"name": "Caller"}}]
+
+
+@pytest.mark.skipif(NODE is None, reason="node not on PATH")
+@pytest.mark.parametrize("script", ORCH_SCRIPTS, ids=SCRIPT_IDS)
+def test_expansion_returns_to_conductor_before_retry(script: Path) -> None:
+    result = _run(script, "needs-context")["result"]
+    first, second = result["ledger"]
+    _check_context_request(first)
+    assert first["attempts"] == 1
+    assert second["status"] == "done"
+    assert result["failed"] == ["correctness"]
+
+
+@pytest.mark.skipif(NODE is None, reason="node not on PATH")
+def test_verification_and_work_gate_context_requests_stop_approval() -> None:
+    review = _run(WORKFLOWS_DIR / "review.orch.js", "verify-context")["result"]
+    _check_context_request(review["ledger"][0])
+    assert review["ledger"][0]["attempts"] == 1
+    assert review["failed"] == ["correctness"]
+    work = _run(WORKFLOWS_DIR / "work.orch.js", "gate-context")["result"]
+    _check_context_request(work["gates"]["spec-compliance"])
+    assert not work["bothGatesPass"]

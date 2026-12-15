@@ -2,23 +2,25 @@
 
 from __future__ import annotations
 
-from typing import Any
+from cartograph.server import replies
+from cartograph.server.main import READ, UPDATE, bind_project, get_store, mcp, set_last_diff
 
-from cartograph.server.main import get_context, get_store, mcp, set_last_diff
 
-
-@mcp.tool()
-async def index_codebase(full: bool = False) -> dict[str, Any]:
+@mcp.tool(title="Update the project graph", annotations=UPDATE)
+async def index_codebase(full: bool = False, project_root: str | None = None) -> replies.Index:
     """Trigger structural indexing of the codebase.
 
     Args:
         full: If True, re-index all files. If False (default), only index changed files.
+        project_root: Absolute workspace path for hosts launched in the plugin cache.
+            Use an existing .cartograph/ or create .pawprints/ there. A running server cannot switch roots.
 
-    Returns stats about files parsed, nodes created, edges created.
+    Returns the bound project root and stats about files parsed, nodes created, edges created.
     """
-    context = get_context()
-    if context is None:
-        return {"error": "Server not initialised"}
+    try:
+        context = bind_project(project_root)
+    except ValueError as exc:
+        return {"error": str(exc)}
     store = context.store
     root = context.root
 
@@ -42,6 +44,7 @@ async def index_codebase(full: bool = False) -> dict[str, Any]:
     set_last_diff(diff)
 
     return {
+        "project_root": str(root),
         "files_parsed": stats.files_parsed,
         "nodes_created": stats.nodes_created,
         "edges_created": stats.edges_created,
@@ -57,8 +60,8 @@ async def index_codebase(full: bool = False) -> dict[str, Any]:
     }
 
 
-@mcp.tool()
-async def annotation_status() -> dict[str, Any]:
+@mcp.tool(title="Check annotation progress", annotations=READ)
+async def annotation_status() -> replies.AnnotationStatus:
     """Check annotation progress. Returns counts of pending/annotated/failed nodes."""
     store = get_store()
     if store is None:

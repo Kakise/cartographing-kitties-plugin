@@ -1,7 +1,7 @@
 # ---- Project Info and Dependencies ----
 
 [project.urls]
-Repository = "https://github.com/Kakise/cartographing-kittens"
+Repository = "https://github.com/Kakise/cartographing-kitties-plugin"
 # Homepage = "https://..."
 # Documentation = "https://..."
 
@@ -47,7 +47,7 @@ dependencies = [
     # declared `async def` to keep them (and the thread-affine SQLite connection)
     # on the event-loop thread. See the migration guide before crossing a major:
     # https://py.sdk.modelcontextprotocol.io/v2/migration/
-    "mcp>=2.0.0,<3",
+    "mcp>=2.3.0,<3",
     "jinja2>=3.1.6",
     "pyyaml>=6.0.3",
     # Hybrid search (R1):
@@ -78,7 +78,6 @@ dev = [
 cartographing-kittens = "cartograph:main"
 kitty-graph = "cartograph:serve"
 kitty-generate-agents = "scripts.generate_agents:main"
-kitty-generate-commands = "scripts.generate_commands:main"
 kitty-generate-manifests = "scripts.generate_manifests:main"
 kitty-generate-skills = "scripts.generate_skills:main"
 kitty-generate-tool-reference = "scripts.generate_tool_reference:main"
@@ -194,6 +193,7 @@ ignore-words-list = "inh"
 # skip = "foo.py,bar.py"
 
 [tool.pytest.ini_options]
+markers = ["slow: performance benchmarks"]
 python_files = ["*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]

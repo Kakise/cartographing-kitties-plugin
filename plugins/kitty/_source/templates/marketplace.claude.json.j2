@@ -1,0 +1,16 @@
+{
+  "name": {{ marketplace.claude | tojson }},
+  "owner": {{ plugin.author | tojson }},
+  "metadata": {
+    "description": {{ openai.interface.shortDescription | tojson }},
+    "version": {{ plugin.version | tojson }}
+  },
+  "plugins": [{
+    "name": {{ plugin.name | tojson }},
+    "source": {{ marketplace.source | tojson }},
+    "description": {{ plugin.description | tojson }},
+    "author": {{ plugin.author | tojson }},
+    "homepage": {{ plugin.homepage | tojson }},
+    "tags": {{ plugin.keywords | tojson }}
+  }]
+}

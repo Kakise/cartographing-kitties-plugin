@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any, cast
 
-from cartograph.server.main import get_last_diff, get_store, mcp
+from cartograph.server import replies
+from cartograph.server.main import READ, get_last_diff, get_store, mcp
 
 _FILE_PATH_RE = re.compile(r"/|\.(?:py|ts|js)$")
 
@@ -16,11 +17,11 @@ def _entries(result: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return cast(list[dict[str, Any]], value) if isinstance(value, list) else []
 
 
-@mcp.tool()
+@mcp.tool(title="Inspect the most recent index changes", annotations=READ)
 async def graph_diff(
     file_paths: list[str] | None = None,
     include_edges: bool = True,
-) -> dict[str, Any]:
+) -> replies.Diff:
     """Return what structurally changed in the last indexing run.
 
     Args:
@@ -91,14 +92,14 @@ async def graph_diff(
         summary["edges_removed"] = len(_entries(result, "edges_removed"))
 
     result["summary"] = summary
-    return result
+    return replies.Diff(**result)
 
 
-@mcp.tool()
+@mcp.tool(title="Check graph consistency", annotations=READ)
 async def validate_graph(
     scope: list[str] | None = None,
     checks: list[str] | None = None,
-) -> dict[str, Any]:
+) -> replies.Validation:
     """Validate graph integrity and detect stale data.
 
     Args:
@@ -164,4 +165,4 @@ async def validate_graph(
     }
     if passed:
         result["cleanable"] = True
-    return result
+    return replies.Validation(**result)

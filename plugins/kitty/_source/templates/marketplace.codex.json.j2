@@ -1,0 +1,12 @@
+{
+  "name": {{ marketplace.codex | tojson }},
+  "interface": {
+    "displayName": {{ openai.interface.displayName | tojson }}
+  },
+  "plugins": [{
+    "name": {{ plugin.name | tojson }},
+    "source": {"source": "local", "path": {{ marketplace.source | tojson }}},
+    "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+    "category": {{ openai.interface.category | tojson }}
+  }]
+}

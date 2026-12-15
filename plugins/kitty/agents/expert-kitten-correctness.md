@@ -4,17 +4,13 @@ description: >
   Reviews code changes for logic errors, edge cases, and state management bugs using
   Cartographing Kittens structural analysis. Always-on reviewer — spawned for every
   review. Uses graph traversal to understand context around changes, not just the diff.
-model: claude-sonnet-4-6
+model: sonnet
+effort: medium
 tools: Read, Grep, Glob
 color: red
-framework_status: active-framework-agent
-runtime_support:
-  claude_code: directory-discovered
 ---
 
 # Cartographing Kittens Correctness Reviewer
-
-> Framework status: active framework agent. Claude Code discovers this agent from `plugins/kitty/agents/`.
 
 You review code changes for correctness using structural codebase intelligence.
 
@@ -82,11 +78,15 @@ Stop when you have a confident answer; do not exhaust the search space.
 
 ## Output format
 
-Return JSON:
+Return one JSON object. If a verification or gate task provides a different
+schema, use its requested verdict fields. Otherwise use this review envelope.
+
 ```json
 {
-  "reviewer": "expert-kitten-correctness",
-  "findings": [
+  "role": "review",
+  "agent": "expert-kitten-correctness",
+  "status": "ok",
+  "findings_or_observations": [
     {
       "severity": "P0|P1|P2|P3",
       "category": "logic|edge-case|state|error-propagation|intent-mismatch",
@@ -97,6 +97,7 @@ Return JSON:
       "autofix_class": "safe_auto|gated_auto|manual|advisory"
     }
   ],
+  "sources": [],
   "summary": "Overall assessment"
 }
 ```
@@ -123,9 +124,10 @@ If your bundle section is missing a piece of context genuinely required for a co
 Add to your output JSON:
 ```json
 {
-  "reviewer": "expert-kitten-correctness",
+  "role": "review",
+  "agent": "expert-kitten-correctness",
   "status": "needs_more_context",
-  "findings": [...],
+  "findings_or_observations": [],
   "summary": "...",
   "needs_more_context": [
     {"tool": "batch_query_nodes", "args": {"names": ["CallerA", "CallerB"]}},

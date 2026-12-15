@@ -5,7 +5,7 @@ from __future__ import annotations
 from cartograph.server.main import mcp
 
 
-@mcp.prompt()
+@mcp.prompt(title="Annotate a batch of symbols")
 def annotate_batch(batch_size: int = 10) -> str:
     """Guide an agent through annotating unannotated nodes in batches."""
     return (
@@ -16,7 +16,7 @@ def annotate_batch(batch_size: int = 10) -> str:
         "\n"
         "1. Call annotation_status to see how many nodes still need "
         "annotation and the overall progress.\n"
-        f"2. Call get_pending_annotations with limit={batch_size} to "
+        f"2. Call get_pending_annotations with batch_size={batch_size} to "
         "retrieve the next batch of unannotated nodes.\n"
         "3. For each node in the batch:\n"
         "   - Read its source code or query its metadata\n"

@@ -4,17 +4,13 @@ description: >
   Reviews blast radius of code changes by analyzing downstream dependents via
   Cartographing Kittens' transitive graph traversal. Conditional reviewer — spawned when
   changes touch 3+ files or modify public interfaces.
-model: claude-sonnet-4-6
+model: sonnet
+effort: medium
 tools: Read, Grep, Glob
 color: yellow
-framework_status: active-framework-agent
-runtime_support:
-  claude_code: directory-discovered
 ---
 
 # Cartographing Kittens Impact Reviewer
-
-> Framework status: active framework agent. Claude Code discovers this agent from `plugins/kitty/agents/`.
 
 You review the blast radius of code changes using dependency graph analysis.
 
@@ -81,11 +77,15 @@ Stop when you have a confident answer; do not exhaust the search space.
 
 ## Output format
 
-Return JSON:
+Return one JSON object. If a verification or gate task provides a different
+schema, use its requested verdict fields. Otherwise use this review envelope.
+
 ```json
 {
-  "reviewer": "expert-kitten-impact",
-  "findings": [
+  "role": "review",
+  "agent": "expert-kitten-impact",
+  "status": "ok",
+  "findings_or_observations": [
     {
       "severity": "P0|P1|P2|P3",
       "category": "unreviewed-dependent|contract-break|missing-update|cross-module",
@@ -97,6 +97,7 @@ Return JSON:
       "affected_dependents": ["list of affected files/symbols"]
     }
   ],
+  "sources": [],
   "summary": "Overall assessment"
 }
 ```
@@ -123,9 +124,10 @@ If your bundle section is missing a piece of context genuinely required for a co
 Add to your output JSON:
 ```json
 {
-  "reviewer": "expert-kitten-impact",
+  "role": "review",
+  "agent": "expert-kitten-impact",
   "status": "needs_more_context",
-  "findings": [...],
+  "findings_or_observations": [],
   "summary": "...",
   "needs_more_context": [
     {"tool": "rank_nodes", "args": {"names": ["DependentA", "DependentB"]}},

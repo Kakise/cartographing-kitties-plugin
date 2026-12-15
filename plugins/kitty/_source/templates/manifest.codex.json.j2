@@ -1,13 +1,1 @@
-{
-  "name": {{ plugin.name|tojson }},
-  "version": {{ plugin.version|tojson }},
-  "description": {{ plugin.description_short|tojson }},
-  "author": {{ plugin.author|tojson }},
-  "homepage": {{ plugin.homepage|tojson }},
-  "repository": {{ plugin.repository|tojson }},
-  "license": {{ plugin.license|tojson }},
-  "keywords": {{ plugin.keywords|tojson }},
-  "skills": {{ paths.skills|tojson }},
-  "mcpServers": {{ paths.mcp|tojson }},
-  "interface": {{ interface|tojson }}
-}
+{{ dict(plugin, skills="./skills", mcpServers="./.mcp.json", **openai) | tojson }}

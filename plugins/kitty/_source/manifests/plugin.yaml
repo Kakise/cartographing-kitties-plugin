@@ -1,14 +1,14 @@
+# Shared identity for Agent Plugins 1.0, Claude Code and Codex.
 plugin:
   name: kitty
-  version: 2.0.1
-  description_short: AST-powered codebase intelligence for AI coding agents.
-  description_long: AST-powered codebase intelligence for AI coding agents — dependency mapping, impact analysis, and semantic search via tree-sitter parsing and SQLite graph storage.
+  version: 3.0.0
+  description: Map a repository, trace callers and dependencies, and plan changes with a local code graph.
   author:
     name: Kakise
     email: cartographing-kittens@a-smol-cat.fr
     url: https://a-smol-cat.fr
-  homepage: https://github.com/Kakise/cartographing-kitties-plugin
-  repository: https://github.com/Kakise/cartographing-kitties-plugin
+  homepage: &homepage https://github.com/Kakise/cartographing-kitties-plugin
+  repository: *homepage
   license: MIT
   keywords:
     - codebase-intelligence
@@ -19,31 +19,55 @@ plugin:
     - mcp
     - code-navigation
 
-paths:
-  commands: ./commands
-  skills: ./skills
-  mcp: ./.mcp.json
+# Keep existing install IDs stable across upgrades.
+marketplace:
+  claude: cartographing-kitties
+  codex: cartographing-kittens
+  source: ./plugins/kitty
 
 mcp:
+  type: stdio
   command: uvx
   args:
+    - --from
+    - cartographing-kittens>=3,<4
     - cartographing-kittens
-  env:
-    KITTY_PROJECT_ROOT: "."
 
-interface:
-  displayName: Cartographing Kittens
-  shortDescription: Graph-powered codebase intelligence for AI coding agents.
-  longDescription: Explore structure, trace dependencies, assess blast radius, and run semantic code search through an MCP-backed AST graph.
-  developerName: Kakise
-  category: Developer Tools
-  capabilities:
-    - Interactive
-    - Read
-    - Write
-  websiteURL: https://github.com/Kakise/cartographing-kitties-plugin
-  defaultPrompt:
-    - Map the main modules in this repo.
-    - What depends on this symbol?
-    - Find auth-related code paths.
-  brandColor: "#f59e0b"
+# Informational disclosure for the default Python, package and embedding downloads.
+claude:
+  network:
+    hosts:
+      - pypi.org
+      - files.pythonhosted.org
+      - github.com
+      - release-assets.githubusercontent.com
+      - huggingface.co
+      - "*.hf.co"
+
+# Allow time for a cold graph build. Ask for approval before exposing local data.
+hermes:
+  servers:
+    kitty:
+      trust: untrusted
+      timeout: 300
+
+openai:
+  onboardingSkill: ./skills/kitty-index/SKILL.md
+  interface:
+    displayName: Cartographing Kittens
+    shortDescription: Trace code, dependencies and the impact of a change.
+    longDescription: Explore the local code graph of a Python, JavaScript, TypeScript, Rust or C++ project. Trace calls and imports, find affected code before a refactor, and review changes against a plan.
+    developerName: Kakise
+    category: Developer Tools
+    capabilities:
+      - Interactive
+      - Read
+      - Write
+    websiteURL: *homepage
+    defaultPrompt:
+      - Map this repository and show the entry points.
+      - What would break if I renamed this symbol?
+      - Trace how this function reaches the database.
+    brandColor: "#FFB331"
+    composerIcon: &icon ./assets/icon.png
+    logo: *icon

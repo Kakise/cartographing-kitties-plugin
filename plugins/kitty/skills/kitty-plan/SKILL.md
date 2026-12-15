@@ -1,44 +1,28 @@
 ---
 name: kitty-plan
-description: |
-  Create technical implementation plans using Cartographing Kittens research agent swarms for deep codebase understanding. Use when the user says "plan this", "create a plan", "how should we build this", or after brainstorming to turn requirements into an actionable plan. Uses inline-first research and optional delegation for comprehensive analysis. Requires the Cartographing Kittens MCP server (`uvx cartographing-kittens`).
-when_to_use: |
-  Triggers: "plan this", "create a plan", "how should we build X", "design this feature", "break this into units", "what's the implementation strategy", "/kitty:plan". Also after `kitty:brainstorm` when a requirements doc is ready.
+description: Turn a feature request or requirements document into a technical implementation plan with
+  dependencies, tests and trackable units.
+compatibility: Requires the Cartographing Kittens MCP server (kitty, version 3.x).
 argument-hint: '[feature description or requirements doc path]'
-paths:
-- docs/plans/*.md
-- docs/brainstorms/*.md
-allowed-tools:
-- Read
-- Edit
-- Write
-- Grep
-- Glob
-- mcp__plugin_kitty_kitty__query_node
-- mcp__plugin_kitty_kitty__batch_query_nodes
-- mcp__plugin_kitty_kitty__search
-- mcp__plugin_kitty_kitty__get_context_summary
-- mcp__plugin_kitty_kitty__get_file_structure
-- mcp__plugin_kitty_kitty__find_dependencies
-- mcp__plugin_kitty_kitty__find_dependents
-- mcp__plugin_kitty_kitty__rank_nodes
-- mcp__plugin_kitty_kitty__annotation_status
-- mcp__plugin_kitty_kitty__query_litter_box
-- mcp__plugin_kitty_kitty__query_treat_box
-- mcp__plugin_kitty_kitty__index_codebase
-- mcp__plugin_kitty_kitty__plan_create
-- mcp__plugin_kitty_kitty__plan_audit
+allowed-tools: Read Grep Glob mcp__plugin_kitty_kitty__query_node mcp__plugin_kitty_kitty__batch_query_nodes
+  mcp__plugin_kitty_kitty__search mcp__plugin_kitty_kitty__get_context_summary mcp__plugin_kitty_kitty__get_file_structure
+  mcp__plugin_kitty_kitty__find_dependencies mcp__plugin_kitty_kitty__find_dependents mcp__plugin_kitty_kitty__rank_nodes
+  mcp__plugin_kitty_kitty__annotation_status mcp__plugin_kitty_kitty__query_litter_box mcp__plugin_kitty_kitty__query_treat_box
+  mcp__plugin_kitty_kitty__plan_audit mcp__plugin_kitty_kitty__plan_status
 metadata:
-  short-description: Turn requirements into an actionable implementation plan with graph-powered research.
-requires:
-  mcp_servers:
-  - kitty
+  short-description: Plan implementation and verification.
 ---
+
+> **Hermes Agent** Use the user's input for unexpanded arguments.
+> Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.
 
 # Cartographing Kittens: Plan
 
+Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
+Verify the intended worktree and reuse the initial index result for this phase.
+
 Define **HOW** to build through Cartographing Kittens-powered research and structured planning.
-Produces an implementation plan that feeds into `kitty:work`.
+Produces an implementation plan that feeds into `kitty-work`.
 
 <!-- entry-self-check -->
 ## Entry self-check (run first)
@@ -48,15 +32,15 @@ gate runs at the top of the body regardless (spec §7):
 
 - **Brainstorm output for net-new features.** For a net-new feature, confirm a brainstorm
   requirements doc exists (e.g. under `docs/brainstorms/`); if missing, route to
-  `kitty:brainstorm` first. Refinements to an existing plan skip this.
+  [brainstorm](../kitty-brainstorm/SKILL.md) first. Refinements to an existing plan skip this.
 - **Attach the run journal.** Lazily create/attach `.pawprints/runs/<run-id>/` if the
   conductor did not, recording the absolute `plan_path` in the journal header.
 
-## Runtime Posture
-
-This workflow is **inline-first**. The orchestrator gathers the research context and can produce
-the plan end-to-end without delegation. If the active runtime supports delegation cleanly, the
-preserved framework subagents may be used as an optimization rather than a hard dependency.
+Run the steps inline on any host. In Codex and Hermes, skip Workflow scripts and apply
+their checks inline. In Claude Code, use the referenced scripts only when
+delegating. Keep all MCP calls in the main conversation. For interactive
+decisions use `AskUserQuestion` when available or ask the user directly.
+All relative links resolve from this skill directory.
 
 ## Workflow
 
@@ -64,7 +48,7 @@ preserved framework subagents may be used as an optimization rather than a hard 
 
 1. Check `docs/plans/` for existing plans matching the topic. When one or more
    matches exist, issue an `AskUserQuestion` (single-select, header `"Resume"`,
-   recommended option first) per `kitty/references/ask-user-protocol.md`:
+   recommended option first) per `../kitty/references/ask-user-protocol.md`:
 
    ```yaml
    question: "Resume an existing plan, or start fresh?"
@@ -79,14 +63,16 @@ preserved framework subagents may be used as an optimization rather than a hard 
        description: "Read the matching plan locally before deciding."
    ```
 
-   Pipeline mode: skip the prompt and resume the most recent match.
+   Pipeline mode skips the prompt. Respect a request to start fresh. Resume only
+   a matching unfinished plan, using `plan_status(path)` to preserve its state.
+   Never overwrite an existing plan or reset completed units.
 2. Check `docs/brainstorms/` for requirements documents — use as origin if found
 3. If no origin document, assess whether the request is clear enough for direct planning
 4. Classify plan depth: **Lightweight** (2-4 units), **Standard** (3-6), **Deep** (4-8)
 
 ### Phase 0b: Memory Preflight
 
-Use the memory protocol in `kitty/references/memory-workflow.md` before research:
+Use the memory protocol in `../kitty/references/memory-workflow.md` before research:
 
 1. Extract 2-4 terms from the feature description, requirements doc, or target area.
 2. Call `query_litter_box(limit=20)` and `query_treat_box(limit=20)` with no filters.
@@ -115,91 +101,33 @@ Build the subgraph context that the orchestrator and any optional research agent
 
 6. **Dependency context** — Call `find_dependencies` on the primary target symbols (depth 2-3) to understand what the target area relies on. Call `find_dependents` on the same symbols (depth 2-3) to understand what relies on the target area.
 
-7. **Flow-specific context** — Call `find_dependencies(edge_kinds=["calls"])` on entry points at depth 3-4 to pre-compute the call chains the flow-analyzer needs.
+7. **Flow-specific context** — Call `find_dependencies(name=entry_point, edge_kinds=["calls"], max_depth=3)` on entry points at depth 3-4 to pre-compute the call chains the flow-analyzer needs.
 
 8. **Impact-specific context** — Call `find_dependents` on the symbols most likely to be changed, at depth 3-4, to pre-compute the transitive blast radius the impact-analyst needs.
 
-**Format the context as structured text using this template:**
+Use [the context format](../kitty/references/subgraph-context-format.md).
+Record annotation coverage, memory lessons and gaps, qualified names, source
+paths, roles, tags and summaries, then group edges and neighbors by depth.
+Start with compact responses and expand only the relevant nodes.
 
-```
-## Subgraph Context
-
-### Annotation Status
-- Total nodes: N
-- Annotated: N (X%)
-- Pending: N
-
-### Memory Context
-- Litter lessons to avoid:
-  - [category] description — context
-- Treat lessons to follow:
-  - [category] description — context
-- Memory gaps:
-  - No relevant entries found for [term]
-
-### Target Nodes (from search)
-- `qualified::name` — kind: X, role: Y, tags: [a, b], summary: "..."
-  File: path/to/file.py
-- ...
-
-### File Structures
-#### path/to/file.py
-- `module::Class` (class) — role: Y, summary: "..."
-  - `module::Class::method` (method) — role: Y, summary: "..."
-- ...
-
-### Key Symbol Details
-#### `qualified::name`
-- Kind: X, Role: Y, Tags: [a, b]
-- Summary: "..."
-- Neighbors:
-  - calls -> `other::symbol` (role: Z)
-  - imports -> `another::module` (role: W)
-  - inherits -> `base::Class` (role: V)
-
-### Importance Ranking (from rank_nodes)
-| Qualified Name | Score | Kind | Role |
-|---|---|---|---|
-| critical::symbol | 0.95 | class | core |
-| important::helper | 0.72 | function | utility |
-
-### Transitive Dependencies (what target area depends on)
-- Depth 1: `dep::symbol` (kind, role)
-- Depth 2: `dep::dep::symbol` (kind, role)
-- ...
-
-### Transitive Dependents (what depends on target area)
-- Depth 1: `consumer::symbol` (kind, role)
-- Depth 2: `consumer::consumer::symbol` (kind, role)
-- ...
-
-### Call-Edge Dependencies (for flow analysis, depth 3-4)
-- `entry_point` -> `called_func` -> `deeper_func` -> `leaf_func`
-  Roles: handler -> validator -> data_access -> storage
-
-### Blast Radius (for impact analysis, depth 3-4)
-- `target_symbol` depended on by:
-  - Depth 1: `direct_consumer` (role, tags)
-  - Depth 2: `transitive_consumer` (role, tags)
-  - Depth 3: `far_consumer` (role, tags)
-```
+Add importance scores, call chains and the potential impact of each change.
 
 ### Phase 1b: Research fan-out (`plan.orch.js`)
 
 The conductor writes the Phase 1 subgraph context as the Context Bundle to
 `.pawprints/runs/<run-id>/bundle.md`
-([`kitty/references/bundle-format.md`](kitty/references/bundle-format.md)) and dispatches
+([`../kitty/references/bundle-format.md`](../kitty/references/bundle-format.md)) and dispatches
 the research fan-out via
-[`kitty/references/workflows/plan.orch.js`](kitty/references/workflows/plan.orch.js): the
+[`../kitty/references/workflows/plan.orch.js`](../kitty/references/workflows/plan.orch.js): the
 consolidated `librarian-kitten` runs in parallel under four lenses, each reading one bundle
-section with its injected lens prompt from `kitty/references/lenses/`:
+section with its injected lens prompt from `../kitty/references/lenses/`:
 
 - **architecture** — stack, layering, and key abstractions of the target area.
 - **pattern** — existing patterns/conventions the new work should follow.
 - **flow** — call chains and data flow (the bundle's call-edge section).
 - **impact** — blast radius (the bundle's transitive-dependents section).
 
-Tiers come from [`kitty/references/dispatch-policy.md`](kitty/references/dispatch-policy.md);
+Tiers come from [`../kitty/references/dispatch-policy.md`](../kitty/references/dispatch-policy.md);
 a lens that throws / returns empty / returns schema-invalid is recorded `failed` in the per-item
 ledger and re-dispatched once, never dropped (spec §6). On the Task fallback the four lenses run
 sequentially with schema validation, and an optional second round resolves lens cross-talk. The
@@ -219,7 +147,7 @@ For each question, decide:
 
 When the answer materially affects architecture, scope, or risk AND research can
 enumerate 2-4 alternatives, ask the user via `AskUserQuestion` per
-`kitty/references/ask-user-protocol.md`. Each question's options come from the
+`../kitty/references/ask-user-protocol.md`. Each question's options come from the
 subgraph context (e.g., the existing patterns surfaced by the `librarian-kitten`
 pattern lens, the blast radius surfaced by `find_dependents`).
 
@@ -252,44 +180,15 @@ Break work into implementation units. Each unit:
 
 Write to `docs/plans/YYYY-MM-DD-NNN-<type>-<name>-plan.md`.
 
-Create `docs/plans/` if needed. Use the standard plan template:
+For new plans call `plan_create(path, title, type, units)` **before** editing
+the file. Give every unit a unique integer `id` and `title`. Check the returned
+path and stop on error. For an existing plan, read it first and preserve its
+frontmatter, `units` and per-unit `**State:**` lines.
 
-```yaml
----
-title: [Plan Title]
-type: feat|fix|refactor
-status: active
-date: YYYY-MM-DD
-origin: docs/brainstorms/...-requirements.md  # if applicable
-units:
-  - id: 1
-    title: <Unit 1 title>
-    state: pending
-  - id: 2
-    title: <Unit 2 title>
-    state: pending
----
-```
-
-Each implementation unit body must also carry a `**State:** pending` line so
-the plan parser can read per-unit progress (see
-`docs/architecture/plan-state-conventions.md`).
-
-Sections: Overview, Problem Frame, Requirements Trace, Scope Boundaries,
-Context & Research, Key Technical Decisions, Open Questions,
-Memory Context, Implementation Units (with checkbox syntax), System-Wide Impact,
-Risks & Dependencies, Sources & References.
-
-Register the plan and its units through the MCP plan tool
-`plan_create(path, title, type, units)` so plan-state is authoritative from creation, then add
-the body sections above. Validate against the plan-state conventions so the dashboard and
-downstream skills can read it — `plan_audit(path)` via MCP, or the CLI fallback:
-
-```bash
-uv run python scripts/plan_status.py audit   # in-repo fallback (runs against docs/plans/)
-```
-
-Fix any reported issues before handing off to `kitty:work`.
+Fill in overview, requirements, boundaries, research, technical decisions, open
+questions and memory context. Under each generated unit heading add the goal,
+tasks, files and verification steps. Include impact, risks and references.
+Call `plan_audit(path)`. Resolve any errors before handing off.
 
 ### Phase 5: Confidence Check
 
@@ -303,24 +202,16 @@ Automatically evaluate whether the plan needs strengthening:
 
 ### Phase 6: Handoff
 
-**Pipeline mode:** Return plan file path. Skip the `AskUserQuestion` call.
+After any refinements, call `plan_audit(path)` again and verify success.
+Return the plan path and summarize the units and open risks.
 
-**Interactive mode:** Issue a single `AskUserQuestion` (single-select, header
-`"Plan handoff"`) per `kitty/references/ask-user-protocol.md`. Recommended
-option = `kitty:review` for Deep plans, otherwise `kitty:work`:
-
-```yaml
-question: "What would you like to do next with this plan?"
-header: "Plan handoff"
-multiSelect: false
-options:
-  - label: "Run kitty:work (Recommended)"
-    description: "Start implementing the plan immediately."
-  - label: "Run kitty:review on the plan"
-    description: "Pre-flight the plan with the reviewer agents (recommended for Deep plans)."
-  - label: "Open the plan in the editor"
-    description: "Read or refine the plan locally before continuing."
-```
+- **Pipeline mode** returns the path to `kitty-lfg` for automatic approval.
+- **Interactive mode** offers approval for implementation, revision, or leaving
+  the plan pending. With affirmative approval call `plan_set_status(path, "ready")`
+  for a pending plan, verify `plan_status(path)` reports `ready`, then offer
+  `/kitty:kitty-work <plan>` or `$kitty:kitty-work <plan>`. An `in_progress`
+  plan resumes without resetting approval. On any failed mutation, stop and
+  report the reason.
 
 ## Contract
 
@@ -328,16 +219,14 @@ options:
 - May use preserved framework subagents when the runtime supports it.
 - Must not depend on a blocking-question tool or a plugin-backed agent registry.
 - Must query litter/treat memory and include a Memory Context section in every non-trivial plan.
-- Must write per-unit `**State:**` lines and a frontmatter `units:` list so
-  `kitty-plan-status` (and downstream `kitty:work` runs) can track progress.
-  Audit the plan file with `kitty-plan-status audit` (or
-  `scripts/plan_status.py audit` in-repo) before handing off.
+- Keep `**State:**` lines and the frontmatter `units` list in sync through
+  the MCP tools. Validate with `plan_audit(path)` before handoff.
 - Must issue every interactive prompt (resume offer, material decisions in
   Phase 2, handoff menu) via `AskUserQuestion` per
-  `kitty/references/ask-user-protocol.md`. Pipeline mode skips prompts.
+  `../kitty/references/ask-user-protocol.md`. Pipeline mode skips prompts.
 
 ## Orchestration
 
-- **Orchestration script:** `kitty/references/workflows/plan.orch.js`
-- **Dispatch policy:** `kitty/references/dispatch-policy.md`
+- **Orchestration script:** `../kitty/references/workflows/plan.orch.js`
+- **Dispatch policy:** `../kitty/references/dispatch-policy.md`
 - **Entry self-check:** required — for a net-new feature, confirms brainstorm output exists first

@@ -23,17 +23,22 @@ Changes here should improve the reusable code-intelligence system itself.
 
 It owns:
 
-- Codex and Claude Code plugin manifests and shared MCP configuration
-- Claude Code commands
+- Portable Agent Plugins manifests with Codex and Hermes extensions, native compatibility files and MCP configuration
+- optional mocked behavior evaluations
 - framework subagent prompts (sourced from `_source/agents/*.yaml`)
 - skill content (sourced from `_source/skills/*.yaml`)
 - workflow conventions
+
+Hermes Agent installs this directory directly and reads `plugin.json` and
+`mcp.json`. Its approval settings and timeout live under
+`extensions.com.nousresearch.hermes`. A native `plugin.yaml` here would
+override portable discovery. Keep the authoring YAML under `_source/`.
 
 Both marketplaces point to this directory. The Codex catalog is
 [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json) and the Claude Code
 catalog is [`.claude-plugin/marketplace.json`](../../.claude-plugin/marketplace.json).
 Edit `_source/manifests/plugin.yaml` and run `uv run python scripts/generate_manifests.py`
-to update both plugin manifests and `.mcp.json`.
+to update both catalogs, portable `plugin.json` and `mcp.json`, and the native compatibility files.
 
 ## Skills
 
@@ -46,7 +51,7 @@ without extra checkout steps.
 It owns:
 
 - per-skill `SKILL.md` content, frontmatter, and reference docs
-- the `requires` schema and local validator that enforce each skill's runtime requirements
+- the `compatibility` field and local validator that enforce each skill's runtime requirements
 
 Rules:
 
@@ -60,7 +65,7 @@ Rules:
 ## Rule of Thumb
 
 - If a change adds or changes a reusable AST/MCP capability, it belongs in `src/cartograph/`.
-- If a change alters how Codex or Claude Code invokes that capability, it belongs in
+- If a change alters how Codex, Claude Code or Hermes Agent invokes that capability, it belongs in
   `plugins/kitty/` or the plugin docs.
 - If a change touches skill content or the skills catalog convention, edit
   `plugins/kitty/_source/skills/*.yaml` and regenerate.

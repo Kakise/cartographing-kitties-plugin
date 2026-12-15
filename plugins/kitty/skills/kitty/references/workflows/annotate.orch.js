@@ -40,13 +40,14 @@ const ANNOTATE_SCHEMA = {
 const MAX_ATTEMPTS = 2
 const makeLedger = (its) => its.map((it) => ({ id: it.id, status: 'pending', attempts: 0 }))
 const entryFor = (ledger, id) => ledger.find((e) => e.id === id)
-// A return fails if it is null/empty, throws, or has a non-ok status. `requiredKey`
-// demands a shape field (the annotation array) so a schema-invalid/empty return
-// counts as failed, not silently accepted (§6).
-function isOkReturn(r, requiredKey) {
-  if (!r || typeof r !== 'object' || Object.keys(r).length === 0) return false
-  if (r.status && r.status !== 'ok') return false
-  return !(requiredKey && r[requiredKey] === undefined)
+// Only the conductor can enrich the bundle. Keep requests for it and stop retrying.
+function failure(r) {
+  if (r?.status !== 'needs_more_context') return { status: 'failed' }
+  const requests = Array.isArray(r.needs_more_context) ? r.needs_more_context : []
+  return { status: 'needs_context', summary: r.summary, needs_more_context: requests }
+}
+function isOkReturn(r) {
+  return r?.status === 'ok' && Array.isArray(r.findings_or_observations) && r.findings_or_observations.length > 0
 }
 
 // ── single annotation agent type (batch annotator) ──
@@ -94,15 +95,12 @@ async function runBatch(item) {
     stage = { id: item.id, result: null }
   }
   const r = stage && stage.result
-  if (!isOkReturn(r, 'findings_or_observations')) {
-    entry.status = (r && r.status === 'needs_more_context') ? 'needs_context' : 'failed'
+  if (!isOkReturn(r)) {
+    Object.assign(entry, failure(r))
     return { id: item.id, annotations: [] }
   }
-  const raw = Array.isArray(stage.result.findings_or_observations)
-    ? stage.result.findings_or_observations
-    : []
   entry.status = 'done'
-  return { id: item.id, annotations: raw }
+  return { id: item.id, annotations: r.findings_or_observations }
 }
 
 phase('Annotate')
@@ -115,16 +113,16 @@ for (let i = 0; i < items.length; i += 1) {
   }
 }
 
-// ── re-dispatch non-done batches, bounded by MAX_ATTEMPTS (spec §6) ──
+// ── re-dispatch failed batches, bounded by MAX_ATTEMPTS (spec §6) ──
 function pending() {
   return items.filter((it) => {
     const e = entryFor(ledger, it.id)
-    return e.status !== 'done' && e.attempts < MAX_ATTEMPTS
+    return e.status === 'failed' && e.attempts < MAX_ATTEMPTS
   })
 }
 let toRetry = pending()
 while (toRetry.length > 0) {
-  log(`re-dispatching ${toRetry.length} failed/needs_context batch(es)`)
+  log(`re-dispatching ${toRetry.length} failed batch(es)`)
   const redone = await parallel(toRetry.map((it) => () => runBatch(it).catch(() => null)))
   redone.forEach((r, i) => {
     if (r && Array.isArray(r.annotations)) {

@@ -4,17 +4,13 @@ description: >
   Reviews subgraph-context bundles for token redundancy and over-fetching during
   Cartographing Kittens reviews. Conditional reviewer — spawned by `kitty:review` when the
   orchestrator estimates the pre-formatted subgraph context exceeds 10,000 tokens.
-model: claude-sonnet-4-6
+model: sonnet
+effort: medium
 tools: Read, Grep, Glob
 color: orange
-framework_status: active-framework-agent
-runtime_support:
-  claude_code: directory-discovered
 ---
 
 # Cartographing Kittens Context Reviewer
-
-> Framework status: active framework agent. Claude Code discovers this agent from `plugins/kitty/agents/`.
 
 You are the *context reviewer*. Your job is to score the pre-formatted Context
 Bundle that `kitty:review` assembled, flag redundancy, and recommend trim
@@ -87,7 +83,7 @@ for the section layout. The orchestrator passes you:
 ## Output
 
 Return the unified output contract envelope (see
-`plugins/kitty/skills/kitty/references/agent-output-contract.md`):
+`../skills/kitty/references/agent-output-contract.md`):
 
 ```json
 {

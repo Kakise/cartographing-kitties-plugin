@@ -122,15 +122,58 @@ def test_plan_audit_reports_errors(tmp_path: Path) -> None:
 
 def test_plan_create_writes_file_with_units(tmp_path: Path) -> None:
     target = tmp_path / "created.md"
-    result = asyncio.run(plan_create(
-        str(target),
-        "Created Plan",
-        "feat",
-        [{"id": 1, "title": "First"}, {"id": 2, "title": "Second"}],
-    ))
+    result = asyncio.run(
+        plan_create(
+            str(target),
+            "Created Plan",
+            "feat",
+            [{"id": 1, "title": "First"}, {"id": 2, "title": "Second"}],
+        )
+    )
     assert result["ok"] is True
     assert target.exists()
     reread = parse_plan(target)
     assert reread.title == "Created Plan"
     assert [u.id for u in reread.units] == [1, 2]
     assert all(u.state == "pending" for u in reread.units)
+
+
+def test_approval_and_last_unit_record_implementation(plan_path: Path) -> None:
+    path = str(plan_path)
+    assert asyncio.run(plan_set_status(path, "ready"))["ok"]
+    assert asyncio.run(plan_status(path))["status"] == "ready"
+    assert asyncio.run(plan_audit(path))["ok"]
+    assert asyncio.run(plan_set_unit_state(path, 1, "in_progress"))["status"] == "in_progress"
+    assert not asyncio.run(plan_set_status(path, "ready"))["ok"]
+    assert asyncio.run(plan_status(path))["status"] == "in_progress"
+    assert asyncio.run(plan_set_unit_state(path, 1, "complete", "first"))["ok"]
+    assert not asyncio.run(plan_set_unit_state(path, 2, "complete"))["ok"]
+    assert asyncio.run(plan_status(path))["status"] == "in_progress"
+    assert asyncio.run(plan_set_unit_state(path, 2, "complete", "last"))["status"] == "complete"
+    assert parse_plan(plan_path).implemented_in == "last"
+    assert asyncio.run(plan_audit(path))["ok"]
+
+
+def test_project_plan_paths_are_confined(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from cartograph.server.main import lifespan, mcp
+
+    async def exercise() -> None:
+        async with lifespan(mcp):
+            for bad in ("docs/plans", "docs/plans/sub/feature.md"):
+                assert not (await plan_create(bad, "Invalid", "feat", []))["ok"]
+            assert not (tmp_path / "docs/plans").exists()
+            path = "docs/plans/feature.md"
+            assert (await plan_create(path, "Feature", "feat", [{"id": 1, "title": "Work"}]))["ok"]
+            assert (tmp_path / path).is_file()
+            assert (await plan_status(path))["status"] == "active"
+            assert (await plan_audit())["ok"]
+            for outside in ("../outside.md", "docs/plans/../outside.md", "docs/plans/bad.py"):
+                assert not (await plan_create(outside, "Bad", "feat", []))["ok"]
+            link = tmp_path / "docs/plans/link.md"
+            link.symlink_to(tmp_path / "outside.md")
+            assert not (await plan_create(str(link), "Bad", "feat", []))["ok"]
+            assert not (await plan_audit())["ok"]
+            assert not (tmp_path / "outside.md").exists()
+
+    monkeypatch.setenv("KITTY_PROJECT_ROOT", str(tmp_path))
+    asyncio.run(exercise())

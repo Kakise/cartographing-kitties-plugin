@@ -1,14 +1,13 @@
 {
-  "name": "kitty",
-  "version": "2.0.1",
-  "description": "AST-powered codebase intelligence for AI coding agents — dependency mapping, impact analysis, and semantic search via tree-sitter parsing and SQLite graph storage.",
   "author": {
-    "name": "Kakise",
     "email": "cartographing-kittens@a-smol-cat.fr",
+    "name": "Kakise",
     "url": "https://a-smol-cat.fr"
   },
+  "description": "Map a repository, trace callers and dependencies, and plan changes with a local code graph.",
+  "displayName": "Cartographing Kittens",
   "homepage": "https://github.com/Kakise/cartographing-kitties-plugin",
-  "license": "MIT",
+  "icon": "./assets/icon.png",
   "keywords": [
     "codebase-intelligence",
     "ast",
@@ -18,16 +17,18 @@
     "mcp",
     "code-navigation"
   ],
-  "commands": "./commands",
-  "mcpServers": {
-    "kitty": {
-      "command": "uvx",
-      "args": [
-        "cartographing-kittens"
-      ],
-      "env": {
-        "KITTY_PROJECT_ROOT": "."
-      }
-    }
-  }
+  "license": "MIT",
+  "name": "kitty",
+  "network": {
+    "hosts": [
+      "pypi.org",
+      "files.pythonhosted.org",
+      "github.com",
+      "release-assets.githubusercontent.com",
+      "huggingface.co",
+      "*.hf.co"
+    ]
+  },
+  "repository": "https://github.com/Kakise/cartographing-kitties-plugin",
+  "version": "3.0.0"
 }

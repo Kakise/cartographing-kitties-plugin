@@ -30,7 +30,7 @@ AST-powered codebase intelligence framework for AI coding agents.
   graph changes.
 - Plans under `docs/plans/` carry machine-readable state (frontmatter `status` + per-unit
   `**State:**` lines). See `docs/architecture/plan-state-conventions.md`. The
-  `/kitty-plans` slash command (or `uv run python scripts/plan_status.py report`) renders the
+  `/kitty:kitty-plans` slash command (or `uv run python scripts/plan_status.py report`) renders the
   cross-plan dashboard; `audit` runs in pre-commit.
 - Skills ask the user via Claude Code's `AskUserQuestion` tool whenever 2-4
   enumerable options exist (handoff menus, triage decisions, clarifying
@@ -39,99 +39,31 @@ AST-powered codebase intelligence framework for AI coding agents.
   `plugins/kitty/skills/kitty/references/ask-user-protocol.md` for the full
   contract and worked examples.
 
-## Skill and Subagent Authoring
+## Plugin authoring
 
-Skills and subagents are generated from `plugins/kitty/_source/`. Edit the
-YAML sources, then run the generators (see Plugin Structure section). The
-following rules — drawn from Anthropic's current spec — are enforced by
-`scripts/validate_skills.py` and by the generators:
+Keep the native and portable distributions in `plugins/kitty/` aligned.
+The release targets Agent Plugins 1.0, Claude Code, Codex and Hermes Agent. The marketplace
+IDs remain `cartographing-kitties` for Claude and `cartographing-kittens` for Codex.
 
-- **Skill `name:`** must match `^[a-z0-9-]{1,64}$` (lowercase, numbers,
-  hyphens; no colons). The plugin namespace prefix (`kitty:`) is added
-  automatically by Claude Code from the plugin name, so the user-facing
-  command for a directory `kitty-plan/` becomes `/kitty:kitty-plan`. Do not
-  encode the colon inside the YAML.
-- **Skill `description:`** is ≤1024 chars and leads with the trigger phrase a
-  user would actually type. The combined `description` + `when_to_use` is
-  capped at 1,536 chars when Claude lists the skill.
-- **Skill `when_to_use:`** holds extra trigger keywords without crowding the
-  always-visible description. Use it on high-traffic skills.
-- **Skill body** stays under 500 lines; move details to `references/`.
-- **MCP tools** appear in `allowed-tools:` (for skills) and `tools:` (for
-  subagents) with their fully-qualified Claude Code names, e.g.
-  `mcp__plugin_kitty_kitty__query_node`. Built-in tools keep their short
-  names (`Read`, `Grep`, `Glob`, `Bash`, `Write`, `Edit`).
-- **Subagent `tools:`** is an allowlist — setting it denies every unlisted
-  tool, including all MCP tools. Omit `tools:` to inherit the full toolset
-  from the main conversation; list `mcp__plugin_kitty_kitty__<tool>`
-  explicitly only when narrowing on purpose.
-- **Subagent descriptions** use third-person, present tense, and lead with
-  the trigger phrase. Always-on agents include "Use proactively …"; on-
-  demand agents include "Spawn when …".
-- **Subagent `color:`** must be one of `red, blue, green, yellow, purple,
-  orange, pink, cyan`. The generator (`scripts/generate_agents.py`)
-  raises on any other value.
-
-Authoritative sources:
-[Skills](https://code.claude.com/docs/en/skills) ·
-[Subagents](https://code.claude.com/docs/en/sub-agents) ·
-[Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices).
-
-## Plugin Structure (Marketplace Layout)
-
-```
-plugins/
-  kitty/                         # Plugin root (marketplace layout)
-    .claude-plugin/plugin.json   # Claude Code commands and MCP server
-    .codex-plugin/plugin.json    # Codex skills and MCP configuration path
-    .mcp.json                    # Same uvx server as the Claude Code manifest
-    skills/                      # Generated skills (from _source/skills)
-      kitty/                     # Router skill — delegates to sub-skills
-        SKILL.md
-        references/
-          tool-reference/        # Generated detailed tool parameter docs by family
-          annotation-workflow.md # Annotation workflow guide
-      kitty-explore/             # Structural exploration
-      kitty-impact/              # Impact analysis and refactoring
-      kitty-annotate/            # Annotation workflow
-      kitty-brainstorm/          # Requirements gathering with research swarms
-      kitty-plan/                # Technical planning with 4 research agents
-      kitty-work/                # Execution with Cartographing Kittens-first workers
-      kitty-review/              # Multi-agent review with structural analysis
-      kitty-lfg/                 # Full autonomous pipeline (plan → work → review)
-    agents/
-      manifest.json             # Declaration of the 7-agent framework roster
-      librarian-kitten.md        # Consolidated researcher (lens: architecture|pattern|flow|impact)
-      cartographing-kitten.md    # Batch annotation specialist
-      expert-kitten-correctness.md # Logic errors, edge cases (always-on)
-      expert-kitten-testing.md     # Test coverage gaps (always-on)
-      expert-kitten-impact.md      # Blast radius review (conditional)
-      expert-kitten-structure.md   # Architecture review (conditional)
-      expert-kitten-context.md     # Bundle over-fetch audit (conditional)
-    _source/
-      agents/*.yaml             # Single source of truth for generated agents
-      commands/*.yaml           # Single source of truth for command/prompt outputs
-      manifests/plugin.yaml     # Single source of truth for plugin manifests
-      skills/*.yaml             # Single source of truth for generated skills
-      templates/*.j2            # Generator templates for runtime artifacts
-src/cartograph/                  # Python source (MCP server + core library)
-tests/                           # Test suite
-.claude-plugin/                  # Claude Code plugin marketplace manifest
-.agents/plugins/                 # Codex plugin marketplace manifest
-scripts/                         # Repo-level developer scripts
-```
-
-Generated harness artifacts must be edited through `plugins/kitty/_source/`, not by
-hand. Run `uv run python scripts/generate_agents.py` after changing
-`_source/agents/*.yaml`, `uv run python scripts/generate_skills.py` after changing
-`_source/skills/*.yaml`, `uv run python scripts/generate_commands.py` after changing
-`_source/commands/*.yaml`, and `uv run python scripts/generate_manifests.py` after changing
-`_source/manifests/plugin.yaml`. CI and pre-commit use the
-matching `--check` commands plus `scripts/validate_skills.py` to catch drift.
-
-`plugins/kitty/skills/` is vendored in this repository and generated from
-`plugins/kitty/_source/skills/*.yaml`. Framework agents under `plugins/kitty/agents/`
-are generated from `plugins/kitty/_source/agents/*.yaml`.
+- Edit `plugins/kitty/_source/skills/*.yaml` and run `uv run python scripts/generate_skills.py`.
+  Each skill name must match its directory, with 1–64 lowercase letters or digits
+  and single internal hyphens. Keep descriptions short and put runtime requirements
+  in `compatibility`. Use relative links and keep bodies under 500 lines. Run
+  `uv run python scripts/validate_skills.py`.
+- Use `/kitty:kitty-plan` in Claude Code and Hermes Agent or `$kitty:kitty-plan` in Codex.
+  Hermes reads shared references via `skill_view` scoped to `kitty:kitty`.
+  Keep its server policy in the portable manifest extension.
+  Pair explicit invocation with Codex's `allow_implicit_invocation: false`. Use
+  `allowed-tools` only for intentional preapprovals. The main conversation runs
+  graph operations. Framework agents take a bundle and never call MCP.
+- Edit `_source/agents/*.yaml` and run `uv run python scripts/generate_agents.py`.
+  Use supported model aliases and effort. Keep tool budgets narrow.
+- Edit `_source/manifests/plugin.yaml` and run `uv run python scripts/generate_manifests.py`
+  for both marketplaces, portable files and native manifests. Use a single stdio
+  registration per host. For tool changes regenerate the reference via
+  `uv run python scripts/generate_tool_reference.py`. Each generator supports `--check`.
+- See [migration and testing](docs/migrations/v3.md) for workspace selection,
+  exact launcher checks, real stdio tests and optional model evaluations.
 
 ## Workflow Pipeline
 
@@ -185,7 +117,7 @@ Plan-state ships in the package (`cartograph.planning`) and is exposed as MCP to
 | `plan_create` | Create a plan file + register its units (frontmatter + per-unit state). |
 | `plan_status` | Read a plan's rollup status and per-unit states. |
 | `plan_set_unit_state` | Flip one unit's state (`in_progress`/`complete`/`skipped`), recording the commit. |
-| `plan_set_status` | Set the plan's overall status (e.g. `ready`, `complete`). |
+| `plan_set_status` | Set the plan's status. Use `ready` for approval and `in_progress` for resume. |
 | `plan_audit` | Validate a plan against the plan-state conventions. |
 
 The `kitty` conductor owns the run journal at `.pawprints/runs/<run-id>/` (`bundle.md`,
@@ -208,7 +140,7 @@ The consolidated `librarian-kitten` runs under one lens per dispatch
 **kitty:plan** — `librarian-kitten` lenses: architecture, pattern, flow, impact.
 
 **kitty:work** — per-unit fan-out: implement → two-gate self-review. The post-write
-re-index / `graph_diff` / `validate_graph`, plan-state update, and commit are main-loop
+re-index / `graph_diff` / `validate_graph`, plan-state update, and any authorized commit are main-loop
 run boundaries, not in the dispatched script.
 
 **kitty:review** — always-on `expert-kitten-correctness` + `expert-kitten-testing`;
@@ -217,25 +149,10 @@ conditional `expert-kitten-impact` (3+ files / public API), `expert-kitten-struc
 
 ## Agent Output Contracts
 
-Research agents return structured text summaries with:
-- Technology & stack, architecture, patterns, key files, dependencies, conventions
-
-Review agents return JSON:
-```json
-{
-  "reviewer": "agent-name",
-  "findings": [{
-    "severity": "P0|P1|P2|P3",
-    "category": "...",
-    "location": "file:line",
-    "issue": "description",
-    "guidance": "how to fix",
-    "confidence": 0.85,
-    "autofix_class": "safe_auto|gated_auto|manual|advisory"
-  }],
-  "summary": "overall assessment"
-}
-```
+Use the [shared output envelope](plugins/kitty/skills/kitty/references/agent-output-contract.md).
+Check `status`, `agent` and `role` before using `findings_or_observations`.
+Keep the source references and summary. A failed or malformed review needs
+resolution before reporting that the review passed.
 
 ## Cartographing Kittens-First Principle
 

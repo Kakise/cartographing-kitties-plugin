@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 import scripts.validate_skills as validate_skills
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -114,3 +116,50 @@ def test_validates_description_trailing_newline_stripped(tmp_path: Path) -> None
     )
     errors = validate_skills.validate_skill(skill_path)
     assert not any("description length" in err for err in errors), errors
+
+
+@pytest.mark.parametrize("name", ["-bad", "bad-", "a--b", "Bad", "a" * 65, "wrong-name"])
+def test_skill_name_must_match_directory_and_spec(tmp_path: Path, name: str) -> None:
+    directory = "right-name" if name == "wrong-name" else name
+    skill = _write_skill(tmp_path / directory, f"name: {name}\ndescription: Check code")
+    assert any("must match" in error for error in validate_skills.validate_skill(skill))
+
+
+def test_portable_frontmatter(tmp_path: Path) -> None:
+    name = "a" * 64
+    skill = _write_skill(
+        tmp_path / name,
+        f"name: {name}\ndescription: Check code\ncompatibility: {'x' * 500}\n"
+        "metadata: {version: '3'}\nallowed-tools: Read Grep mcp__plugin_kitty_kitty__search",
+    )
+    assert validate_skills.validate_skill(skill) == []
+
+
+@pytest.mark.parametrize(
+    ("field", "issue"),
+    [
+        ("compatibility: " + "x" * 501, "compatibility"),
+        ("metadata: {version: 3}", "metadata"),
+        ("disable-model-invocation: true", "allow_implicit_invocation"),
+        ("allowed-tools: query_node", "must use prefix"),
+        ("allowed-tools: {Read: true}", "allowed-tools"),
+        ("description: [", "while parsing"),
+    ],
+)
+def test_invalid_metadata_reports_errors(tmp_path: Path, field: str, issue: str) -> None:
+    skill = _write_skill(tmp_path / "example", f"name: example\ndescription: Check code\n{field}")
+    assert any(issue in error for error in validate_skills.validate_skill(skill))
+
+
+def test_local_links_resolve_from_installed_skill(tmp_path: Path) -> None:
+    skill = _write_skill(
+        tmp_path / "skills/one",
+        "name: one\ndescription: Check code",
+        "[two](../two/SKILL.md) [missing](../two/references/task.js) [outside](../../secret.md)",
+    )
+    _write_skill(tmp_path / "skills/two", "name: two\ndescription: Another skill")
+    (tmp_path / "secret.md").touch()
+    errors = validate_skills.validate_skill(skill)
+    assert len(errors) == 2
+    assert any("task.js" in error for error in errors)
+    assert any("secret.md" in error for error in errors)

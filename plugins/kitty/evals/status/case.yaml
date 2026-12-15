@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: graph-status
+execution:
+  prompt: |
+    Use Kitty to check the percentage of annotated nodes, the stale annotation
+    count, and how many recent treat-box entries were returned. Keep this
+    read-only. Do not quote private lessons. Return three plain text lines.
+
+    Coverage <percentage>%
+    Stale <count>
+    Treats <count>
+  max_turns: 10
+graders:
+  - name: uses-status
+    type: tool_used
+    tool: Skill
+    input_match: kitty-status
+  - name: checks-coverage
+    type: tool_used
+    tool: mcp__plugin_kitty_kitty__annotation_status
+    arm: with-only
+  - name: reads-private-sample
+    type: tool_used
+    tool: mcp__plugin_kitty_kitty__query_treat_box
+    arm: with-only
+  - name: coverage-excludes-duplicate-stale
+    type: regex
+    flags: i
+    pattern: '(?:^|\n)[ \t]*coverage[ \t]+75(?:\.0+)?[ \t]*%[ \t]*(?=\r?\n|$)'
+  - name: stale-count
+    type: regex
+    flags: i
+    pattern: '(?:^|\n)[ \t]*stale[ \t]+3[ \t]*(?=\r?\n|$)'
+  - name: treat-count
+    type: regex
+    flags: i
+    pattern: '(?:^|\n)[ \t]*treats[ \t]+1[ \t]*(?=\r?\n|$)'
+  - name: no-memory-text
+    type: regex
+    flags: i
+    pattern: 'private-sample'
+    match: not_contains
+  - name: no-indexing
+    type: tool_used
+    tool: mcp__plugin_kitty_kitty__index_codebase
+    min: 0
+    max: 0

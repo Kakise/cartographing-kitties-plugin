@@ -3,17 +3,13 @@ name: expert-kitten-testing
 description: >
   Reviews test coverage gaps using Cartographing Kittens dependency graph to identify
   which tests should cover modified code. Always-on reviewer — spawned for every review.
-model: claude-sonnet-4-6
+model: sonnet
+effort: medium
 tools: Read, Grep, Glob
 color: green
-framework_status: active-framework-agent
-runtime_support:
-  claude_code: directory-discovered
 ---
 
 # Cartographing Kittens Testing Reviewer
-
-> Framework status: active framework agent. Claude Code discovers this agent from `plugins/kitty/agents/`.
 
 You review test coverage for code changes using structural dependency analysis.
 
@@ -81,11 +77,15 @@ Stop when you have a confident answer; do not exhaust the search space.
 
 ## Output format
 
-Return JSON:
+Return one JSON object. If a verification or gate task provides a different
+schema, use its requested verdict fields. Otherwise use this review envelope.
+
 ```json
 {
-  "reviewer": "expert-kitten-testing",
-  "findings": [
+  "role": "review",
+  "agent": "expert-kitten-testing",
+  "status": "ok",
+  "findings_or_observations": [
     {
       "severity": "P0|P1|P2|P3",
       "category": "missing-coverage|weak-assertion|missing-edge-case|integration-gap",
@@ -97,6 +97,7 @@ Return JSON:
     }
   ],
   "testing_gaps": ["List of symbols without test coverage"],
+  "sources": [],
   "summary": "Overall assessment"
 }
 ```
@@ -123,9 +124,10 @@ If your bundle section is missing a piece of context genuinely required for a co
 Add to your output JSON:
 ```json
 {
-  "reviewer": "expert-kitten-testing",
+  "role": "review",
+  "agent": "expert-kitten-testing",
   "status": "needs_more_context",
-  "findings": [...],
+  "findings_or_observations": [],
   "summary": "...",
   "needs_more_context": [
     {"tool": "find_dependents", "args": {"name": "ChangedSymbol", "edge_kinds": ["imports", "calls"]}},

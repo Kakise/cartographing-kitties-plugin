@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "kitty": {
+      "args": [
+        "--from",
+        "cartographing-kittens>=3,<4",
+        "cartographing-kittens"
+      ],
+      "command": "uvx",
+      "env": {
+        "KITTY_PLUGIN_ROOT": "${PLUGIN_ROOT}"
+      },
+      "type": "stdio"
+    }
+  }
+}

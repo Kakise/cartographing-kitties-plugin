@@ -51,33 +51,14 @@ Evaluate **trivial** first, then **hard**; anything that matches neither falls t
 **standard**. The hardest-verify case — adversarial verification of a `P0`/`P1`
 review finding — uses `opus · xhigh`; all other `hard` items use `opus · high`.
 
-## Path asymmetry — where tiering actually takes effect
+## Host support
 
-Tiering resolves to a `(model, effort)` pair on **both** dispatch paths, but the
-runtime only honors it on one of them.
-
-- **Workflow path — real, VERIFIED.** `agent(prompt, {model, effort})` genuinely
-  routes the child model. The Unit 0 mechanism gate spawned haiku/sonnet/opus
-  probe agents that each reported a distinct, tier-matching model id
-  (`claude-haiku-4-5-…`, `claude-sonnet-4-6`, `claude-opus-4-8[1m]`). The
-  Workflow `agent()` resolver is exempt from the broken-model-selection bug
-  ([#43869](https://github.com/anthropics/claude-code/issues/43869)). Effort is
-  a real runtime knob on this path.
-
-- **Task fallback path — advisory only.** Per-subagent model selection is broken
-  on the Task path (#43869): every spawned agent resolves to the parent model
-  regardless of the requested `model`. On this path the resolved tier is
-  **recorded for forward-compatibility only — no runtime effect today.** Effort
-  is conveyed to the agent as a **prompt hint** (a best-effort proxy, not the
-  runtime knob). The orchestrator still computes tiers identically so the
-  contract is symmetric and the fallback upgrades for free if/when #43869 is
-  fixed.
-
-> **Net:** smart model-tier routing and runtime effort control are a genuine
-> benefit on the Workflow path and a no-op-but-harmless record on the Task
-> fallback. Scripts request `{model, effort}` the same way regardless; only the
-> runtime differs. When the Unit 0 verdict for a target environment is `no-op`,
-> scripts omit `model` and pass `effort` as a prompt hint only.
+Use aliases instead of versioned model IDs. Dispatch settings depend on
+the installed runtime. If the host supports model and effort settings,
+supply the requested tier and record the actual route when the host reports it.
+Otherwise run the phase inline or treat the tier as advisory. A model's own
+description of its identity cannot confirm a routing decision. Keep the same
+validation and retry limits on every path.
 
 ## What scripts must do with `args.tiers`
 

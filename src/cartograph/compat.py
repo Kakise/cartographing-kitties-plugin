@@ -30,19 +30,24 @@ class StoragePaths:
 
 
 def resolve_project_root(project_root: str | Path | None = None) -> Path:
-    """Return the resolved project root from argument or environment.
-
-    Priority:
-    1. Explicit *project_root* argument
-    2. ``KITTY_PROJECT_ROOT``
-    3. ``CARTOGRAPH_PROJECT_ROOT``
-    4. ``"."``
-    """
+    """Resolve an explicit project, configured root, Claude workspace or current directory."""
     if project_root is not None:
         return Path(project_root).resolve()
 
-    raw = os.environ.get("KITTY_PROJECT_ROOT") or os.environ.get("CARTOGRAPH_PROJECT_ROOT", ".")
-    return Path(raw).resolve()
+    for name in ("KITTY_PROJECT_ROOT", "CARTOGRAPH_PROJECT_ROOT", "CLAUDE_PROJECT_DIR"):
+        raw = os.environ.get(name)
+        if raw and raw.strip() and "${" not in raw:
+            return Path(raw).resolve()
+    return Path.cwd().resolve()
+
+
+def is_plugin_directory(path: Path) -> bool:
+    """A portable stdio host may launch in the plugin cache instead of a workspace."""
+    plugin = os.environ.get("KITTY_PLUGIN_ROOT")
+    if plugin and "${" not in plugin and path == Path(plugin).resolve():
+        return True
+    # Older clients may select the compatibility manifest without passing a root.
+    return (path / ".codex-plugin/plugin.json").is_file() and (path / "skills/kitty").is_dir()
 
 
 def resolve_storage_root(storage_root: str | Path | None = None) -> Path | None:

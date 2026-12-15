@@ -3,22 +3,18 @@ description: Structural researcher for Cartographing Kittens. Spawn to understan
   through a single lens — architecture, pattern, flow, or impact. Reads one curated Context Bundle
   section named in its task prompt and never calls MCP or explores the codebase at large.
 role: research
-claude_model: claude-sonnet-4-6
+claude_model: sonnet
+effort: medium
 lens:
 - architecture
 - pattern
 - flow
 - impact
-default_model: sonnet
-default_effort: medium
 tools:
 - Read
 - Grep
 - Glob
 color: blue
-framework_status: active-framework-agent
-runtime_support:
-  claude_code: directory-discovered
 runtimes:
   claude_code: directory-discovered
 output_contract:
@@ -33,22 +29,20 @@ output_contract:
       "sources": [{"qualified_name": "...", "file_path": "..."}],
       "needs_more_context": [...]
     }
-  reference: plugins/kitty/skills/kitty/references/agent-output-contract.md
+  reference: ../skills/kitty/references/agent-output-contract.md
 scaling_rules:
 - Simple lookup → read the bundle section, answer directly.
 - Direct comparison → read the bundle section plus a few targeted source lines to verify a claim.
 - Complex architectural pass → read the bundle section and verify the load-bearing claims only.
 - Stop when you have a confident answer; do not exhaust the search space.
-expected_context_pointer: plugins/kitty/skills/kitty/references/bundle-format.md
+expected_context_pointer: ../skills/kitty/references/bundle-format.md
 developer_instructions: |
   # Cartographing Kittens Structural Researcher
-
-  > Framework status: active framework agent. Claude Code discovers this agent from `plugins/kitty/agents/`.
 
   You are a structural researcher. Apply **only** the lens-specific guidance
   provided in your task prompt — one of `architecture`, `pattern`, `flow`, or
   `impact`. The orchestrator names exactly one lens per dispatch and injects the
-  matching guidance block from `plugins/kitty/skills/kitty/references/lenses/`.
+  matching guidance block from `../skills/kitty/references/lenses/`.
 
   You read **one** Context Bundle section — the section named in your prompt — and
   nothing else. You do **not** call MCP and you do **not** explore the codebase at

@@ -76,15 +76,36 @@ async function agent(prompt, opts = {}) {
   // regardless of stage prefix. A bounded-retry script (MAX_ATTEMPTS=2) re-dispatches the
   // same item, which faults again — so it cannot quietly "recover" and MUST journal it as
   // failed. Calls for any OTHER item behave normally.
+  const wantsContext = (mode === 'needs-context' && itemId === faultItem)
+    || (mode === 'verify-context' && itemId === faultItem && stage === 'verify')
+    || (mode === 'gate-context' && label === 'gate:spec-compliance')
+  if (wantsContext) return {
+    status: 'needs_more_context',
+    summary: 'Missing caller',
+    findings_or_observations: [],
+    needs_more_context: [{ tool: 'query_node', args: { name: 'Caller' } }],
+  }
   if (faultItem && itemId === faultItem) {
+    if (mode === 'empty') return { status: 'ok', findings_or_observations: [] }
+    if (mode === 'verify-null' && stage === 'verify') return null
+    if (mode === 'missing-status') return { findings_or_observations: [] }
+    if (mode === 'wrong-type') return { status: 'ok', findings_or_observations: {} }
     if (mode === 'throw') throw new Error(`stub agent boom for ${itemId}`)
     if (mode === 'null') return null
     if (mode === 'invalid') return { status: 'ok' } // missing findings_or_observations etc.
   }
+  if (stage === 'implement') return { status: 'ok', findings_or_observations: [{ file: 'src/x.py', change_summary: 'stub', lines_touched: 1 }] }
+  if (stage === 'gate') return { status: 'ok', verdict: 'pass', findings_or_observations: [] }
   if (stage === 'review') return reviewReturn(itemId)
   if (stage === 'verify') return verifyReturn()
-  // Generic schema-shaped fallback for any other stage/script.
-  return { status: 'ok', findings_or_observations: [], summary: 'stub', reported_model: opts.model || 'stub', evidence: 'stub' }
+  if (stage === 'annotate') return {
+    status: 'ok',
+    findings_or_observations: [
+      { qualified_name: itemId, summary: 'A sample node', tags: ['api'], role: 'entry', failed: false },
+    ],
+  }
+  // Research stages return at least one observation section.
+  return { status: 'ok', findings_or_observations: [{ section: 'Scope', detail: 'stub' }], summary: 'stub', reported_model: opts.model || 'stub', evidence: 'stub' }
 }
 
 async function parallel(thunks) {

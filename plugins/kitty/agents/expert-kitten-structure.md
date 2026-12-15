@@ -4,17 +4,13 @@ description: >
   Reviews architectural consistency, naming conventions, and import hygiene using
   Cartographing Kittens structural analysis. Conditional reviewer — spawned when new files
   are created or module boundaries change.
-model: claude-sonnet-4-6
+model: sonnet
+effort: medium
 tools: Read, Grep, Glob
 color: purple
-framework_status: active-framework-agent
-runtime_support:
-  claude_code: directory-discovered
 ---
 
 # Cartographing Kittens Structure Reviewer
-
-> Framework status: active framework agent. Claude Code discovers this agent from `plugins/kitty/agents/`.
 
 You review code changes for architectural consistency using structural analysis.
 
@@ -83,11 +79,15 @@ Stop when you have a confident answer; do not exhaust the search space.
 
 ## Output format
 
-Return JSON:
+Return one JSON object. If a verification or gate task provides a different
+schema, use its requested verdict fields. Otherwise use this review envelope.
+
 ```json
 {
-  "reviewer": "expert-kitten-structure",
-  "findings": [
+  "role": "review",
+  "agent": "expert-kitten-structure",
+  "status": "ok",
+  "findings_or_observations": [
     {
       "severity": "P0|P1|P2|P3",
       "category": "naming|circular-dependency|layer-violation|dead-code|pattern-mismatch|oversized-file",
@@ -98,6 +98,7 @@ Return JSON:
       "autofix_class": "safe_auto|gated_auto|manual|advisory"
     }
   ],
+  "sources": [],
   "summary": "Overall assessment"
 }
 ```
@@ -124,9 +125,10 @@ If your bundle section is missing a piece of context genuinely required for a co
 Add to your output JSON:
 ```json
 {
-  "reviewer": "expert-kitten-structure",
+  "role": "review",
+  "agent": "expert-kitten-structure",
   "status": "needs_more_context",
-  "findings": [...],
+  "findings_or_observations": [],
   "summary": "...",
   "needs_more_context": [
     {"tool": "get_context_summary", "args": {"path": "src/some/module"}},

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 
 def _repo_root() -> Path:
@@ -25,6 +25,10 @@ TEMPLATE_DIR = PLUGIN_ROOT / "_source" / "templates"
 
 
 TARGETS = {
+    "marketplace.claude.json.j2": REPO_ROOT / ".claude-plugin" / "marketplace.json",
+    "marketplace.codex.json.j2": REPO_ROOT / ".agents" / "plugins" / "marketplace.json",
+    "manifest.portable.json.j2": PLUGIN_ROOT / "plugin.json",
+    "manifest.portable-mcp.json.j2": PLUGIN_ROOT / "mcp.json",
     "manifest.claude.json.j2": PLUGIN_ROOT / ".claude-plugin" / "plugin.json",
     "manifest.codex.json.j2": PLUGIN_ROOT / ".codex-plugin" / "plugin.json",
     "manifest.mcp.json.j2": PLUGIN_ROOT / ".mcp.json",
@@ -32,7 +36,7 @@ TARGETS = {
 
 
 def _load_source() -> dict[str, Any]:
-    with SOURCE_PATH.open() as handle:
+    with SOURCE_PATH.open(encoding="utf-8") as handle:
         data = yaml.safe_load(handle) or {}
     if not isinstance(data, dict):
         raise ValueError(f"{SOURCE_PATH} must contain a mapping")
@@ -44,6 +48,7 @@ def render_outputs() -> dict[Path, str]:
     env = Environment(
         loader=FileSystemLoader(TEMPLATE_DIR),
         autoescape=False,
+        undefined=StrictUndefined,
         keep_trailing_newline=True,
         trim_blocks=True,
         lstrip_blocks=True,
@@ -58,6 +63,8 @@ def render_outputs() -> dict[Path, str]:
 
 def write_outputs(outputs: dict[Path, str]) -> None:
     for path, content in outputs.items():
+        if path.is_file() and path.read_text(encoding="utf-8") == content:
+            continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
 

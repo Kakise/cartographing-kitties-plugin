@@ -1,94 +1,66 @@
 directory: kitty-lfg
 frontmatter:
   name: kitty-lfg
-  description: |
-    Full autonomous engineering workflow — plan, work, review with Cartographing Kittens-first inline-first orchestration. Requires the Cartographing Kittens MCP server (`uvx cartographing-kittens`).
+  description: Run planning, implementation, tests and review as one autonomous workflow when the user
+    explicitly requests the full pipeline.
+  compatibility: Requires the Cartographing Kittens MCP server (kitty, version 3.x).
   argument-hint: '[feature description]'
   disable-model-invocation: true
   allowed-tools:
   - Read
-  - Edit
-  - Write
-  - Bash
   - Grep
   - Glob
   - mcp__plugin_kitty_kitty__query_litter_box
   - mcp__plugin_kitty_kitty__query_treat_box
-  - mcp__plugin_kitty_kitty__add_litter_box_entry
-  - mcp__plugin_kitty_kitty__add_treat_box_entry
-  - mcp__plugin_kitty_kitty__index_codebase
-  - mcp__plugin_kitty_kitty__plan_set_status
+  - mcp__plugin_kitty_kitty__plan_status
+  - mcp__plugin_kitty_kitty__plan_audit
   metadata:
-    short-description: Run plan → work → review autonomously, with graph-aware orchestration.
-  requires:
-    mcp_servers:
-    - kitty
+    short-description: Run the full engineering workflow.
 body: |
-  Cartographing Kittens LFG — autonomous pipeline. Run all steps in order.
+  # Run Kitty autonomously
 
-  In Codex, follow the sibling `kitty-plan`, `kitty-work`, and `kitty-review` skills
-  inline for the corresponding slash commands below. Keep the same gates and run
-  journal. Skip Claude Code's agent dispatch scripts.
+  Before the first MCP call, follow [workspace selection](../kitty/references/workspace.md).
+  Verify the intended worktree and reuse the initial index result for this phase.
 
-  ## Orchestration model
+  Treat $ARGUMENTS as the task. An explicit request authorizes the three
+  workflow phases and their safe fixes. Preserve the user's scope and host
+  permissions. Do not prompt for routine choices. Record blocked items and
+  their reasons instead of assuming missing permission.
 
-  `kitty:lfg` runs in **pipeline mode**: no `AskUserQuestion` prompts — every gated decision
-  picks the recommended option silently, and a permission wall fails the item into the §6 ledger
-  rather than hanging. It **sequences the three phase skills** (`kitty:plan` → `kitty:work` →
-  `kitty:review`), each of which builds its own Context Bundle and dispatches its own `*.orch.js`
-  fan-out; `lfg` has no orchestration script of its own.
+  Use the linked sibling instructions inline, including explicit-only skills.
+  In Codex and Hermes skip Claude Code dispatch scripts. Never require background agents.
+  On hosts without argument substitution use the user's request as input.
 
-  - **One shared run-id** spans the whole pipeline; the phases append the run journal strictly
-    sequentially (`<plan-slug>-<UTC>-<6char>`, per
-    [`kitty/references/bundle-format.md`](kitty/references/bundle-format.md)).
-  - **Advisory lock.** Take `.pawprints/runs/<plan-slug>.lock` at run start (spec §10.4); refuse
-    or wait if it is held by another run.
-  - **No work without an approved plan.** After the plan phase, auto-approve the recommended plan
-    via `plan_set_status(path, "ready")` so `kitty:work`'s entry self-check passes — the gate is
-    satisfied by lfg's own plan phase, never bypassed.
+  ## Run and memory
 
-  ## Memory Contract
+  - Use one run ID `<plan-slug>-<UTC-yyyymmddThhmmssZ>-<6char>`. Take an
+    advisory lock at `.pawprints/runs/<plan-slug>.lock`, refuse a live lock,
+    and release your own lock on success or failure. Append phase results
+    sequentially to a shared journal under `.pawprints/runs/<run-id>/`.
+  - Follow the [memory protocol](../kitty/references/memory-workflow.md) in
+    every phase. Call `query_litter_box` and `query_treat_box` before planning,
+    work and each review. Include Memory Context in the plan. Record verified
+    lessons through `add_litter_box_entry` and `add_treat_box_entry` as appropriate.
+  - The main conversation owns MCP calls. For optional delegation, prepare
+    [the context bundle](../kitty/references/bundle-format.md) per phase.
 
-  Every phase must use the shared memory protocol from
-  `kitty/references/memory-workflow.md`:
-  - Planning calls `query_litter_box` and `query_treat_box`, then writes `Memory Context`
-    into the plan.
-  - Work applies relevant memory and records validated implementation lessons with
-    `add_litter_box_entry` and `add_treat_box_entry`.
-  - Review calls `query_litter_box` and `query_treat_box`, applies relevant memory, and
-    records validated review lessons with `add_litter_box_entry` and `add_treat_box_entry`.
-  - Final output includes memory queried/applied/recorded counts.
+  ## Pipeline
 
-  ## Sequential Phase
-
-  1. `/kitty:plan $ARGUMENTS` — Record the plan file path for steps 3 and 5, then auto-approve
-     the recommended plan (`plan_set_status(path, "ready")`) so step 2's entry gate passes.
-  2. `/kitty:work <plan-path>` — Execute the plan via its per-unit run-boundary loop.
-
-  ## Parallel Phase
-
-  After work completes, run steps 3 and 4 in the best supported way for the active runtime.
-  Parallel execution is optional, not required:
-
-  3. `/kitty:review mode:report-only plan:<plan-path-from-step-1>` — Review in report-only mode
-  4. Run full test suite: `uv run pytest` (or project's test command)
-
-  Wait for both to complete.
-
-  ## Autofix Phase
-
-  5. `/kitty:review mode:autofix plan:<plan-path-from-step-1>` — Apply safe fixes from review findings
-
-  ## Finalize
-
-  6. Commit, push, and create PR only when explicitly requested or when the surrounding workflow requires it
-  7. Output `<promise>DONE</promise>` when the requested autonomous workflow is complete
-
-  ## Contract
-
-  - Must remain meaningful without swarm primitives.
-  - Must not assume background agents, automatic PR creation, or persistent task teams.
-  - Must not skip litter/treat memory preflight or postflight in plan, work, or review phases.
+  1. [Plan](../kitty-plan/SKILL.md) the request. Save the returned path. Require
+     successful `plan_audit(path)` and inspect `plan_status(path)`. For a new
+     pending plan, call `plan_set_status(path, "ready")` to approve it. Verify
+     `ready`, or `in_progress` for a resumed plan. Stop on failure.
+  2. [Work](../kitty-work/SKILL.md) through the approved plan. Record progress
+     using the plan tools and verify each unit before advancing.
+  3. [Review](../kitty-review/SKILL.md) with `mode:report-only plan:<path>`
+     and run the project's full test suite. These may run in parallel. Wait for
+     both and include any test failures in triage.
+  4. [Review](../kitty-review/SKILL.md) with `mode:autofix plan:<path>`.
+     Apply safe fixes only. Re-run affected tests and the full suite after edits.
+     Verify plan status, report unresolved issues and summarize memory queries,
+     lessons applied and lessons recorded.
+  5. Commit, push or create a pull request only if explicitly authorized. Output
+     `<promise>DONE</promise>` only when the requested workflow is complete.
 agents:
   openai:
     policy:

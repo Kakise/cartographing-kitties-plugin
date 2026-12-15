@@ -42,3 +42,17 @@ def test_optimistic_guard_aborts_on_concurrent_change(tmp_path: Path):
     st.set_unit_state(plan, 1, "complete", commit="abc1234")
     with pytest.raises(st.PlanConflictError):
         st.write_plan_atomic(p, plan, expected_hash=stale)
+
+
+def test_concurrent_create_and_delete_preserve_other_writer(tmp_path: Path) -> None:
+    path = _write(tmp_path / "feature.md")
+    plan = st.parse_plan(path)
+    original = path.read_bytes()
+    plan.title = "Another writer"
+    with pytest.raises(FileExistsError):
+        st.write_plan_atomic(path, plan, create_only=True)
+    assert path.read_bytes() == original
+    path.unlink()
+    with pytest.raises(st.PlanConflictError):
+        st.write_plan_atomic(path, plan, expected_hash=hashlib.sha256(original).hexdigest())
+    assert not path.exists()

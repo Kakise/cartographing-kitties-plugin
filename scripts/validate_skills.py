@@ -24,8 +24,8 @@ MAX_SKILL_LINES = 500
 # Limits from https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 MAX_DESCRIPTION_CHARS = 1024
 MAX_WHEN_TO_USE_CHARS = 1024
-# https://code.claude.com/docs/en/skills — `name` is lowercase letters, numbers, hyphens, ≤64.
-NAME_PATTERN = re.compile(r"^[a-z0-9-]{1,64}$")
+# https://agentskills.io/specification — no leading, trailing or repeated hyphens.
+NAME_PATTERN = re.compile(r"(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*")
 # Plugin prefix Claude Code applies to MCP tools served by `plugins/kitty` for server `kitty`.
 MCP_PREFIX = "mcp__plugin_kitty_kitty__"
 KITTY_MCP_TOOLS = frozenset(
@@ -61,7 +61,7 @@ KITTY_MCP_TOOLS = frozenset(
 )
 BUILTIN_TOOLS = frozenset({"Read", "Grep", "Glob", "Bash", "Task", "Write", "Edit", "MultiEdit"})
 KNOWN_TOOLS: frozenset[str] = frozenset(
-    KITTY_MCP_TOOLS | {f"{MCP_PREFIX}{tool}" for tool in KITTY_MCP_TOOLS} | BUILTIN_TOOLS
+    {f"{MCP_PREFIX}{tool}" for tool in KITTY_MCP_TOOLS} | BUILTIN_TOOLS
 )
 
 # Orchestration-script rules (spec §11). The args prologue every `*.orch.js` must carry, the
@@ -194,21 +194,20 @@ def _parse_frontmatter(path: Path) -> tuple[dict[str, Any], str, list[str]]:
 
 
 def _normalise_allowed_tools(value: Any) -> list[str]:
-    if not value:
+    if value is None:
         return []
     if isinstance(value, str):
-        return [item.strip() for item in value.split(",") if item.strip()]
-    if isinstance(value, list):
-        return [str(item) for item in value]
-    raise ValueError("allowed-tools must be a comma-separated string or list")
+        return value.replace(",", " ").split()
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return value
+    raise ValueError("allowed-tools must be a space-separated string or list")
 
 
-def _referenced_markdown_files(body: str) -> set[str]:
-    references: set[str] = set()
-    for token in body.replace("(", " ").replace(")", " ").replace("`", " ").split():
-        if "references/" in token and token.endswith(".md"):
-            references.add(token.strip(".,:;"))
-    return references
+def _references(body: str) -> set[str]:
+    """Collect local Markdown links and code spans pointing to bundled references."""
+    paths = set(re.findall(r"\[[^\]]+\]\(([^):#\s]+)\)", body))
+    paths.update(re.findall(r"`([^`\s]*references/[^\s`]+\.(?:md|js))`", body))
+    return paths
 
 
 def _display_path(path: Path) -> Path | str:
@@ -222,7 +221,7 @@ def validate_skill(path: Path) -> list[str]:
     errors: list[str] = []
     try:
         frontmatter, body, lines = _parse_frontmatter(path)
-    except ValueError as exc:
+    except (ValueError, yaml.YAMLError) as exc:
         return [f"{_display_path(path)}: {exc}"]
 
     display = _display_path(path)
@@ -236,12 +235,27 @@ def validate_skill(path: Path) -> list[str]:
             errors.append(f"{display}: frontmatter missing or empty `{key}`")
 
     name = frontmatter.get("name")
-    if isinstance(name, str) and name and not NAME_PATTERN.match(name):
+    if isinstance(name, str) and name and not NAME_PATTERN.fullmatch(name):
         errors.append(
             f"{display}: name `{name}` must match {NAME_PATTERN.pattern} "
             f"(lowercase letters, numbers, hyphens; the plugin namespace prefix is "
             f"added automatically by Claude Code)"
         )
+
+    if name != path.parent.name:
+        errors.append(f"{display}: skill name must match directory `{path.parent.name}`")
+    if not body.strip():
+        errors.append(f"{display}: empty skill body")
+
+    if "compatibility" in frontmatter:
+        value = frontmatter["compatibility"]
+        if not isinstance(value, str) or not value.strip() or len(value.rstrip()) > 500:
+            errors.append(f"{display}: compatibility must be 1–500 characters")
+    metadata = frontmatter.get("metadata", {})
+    if not isinstance(metadata, dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in metadata.items()
+    ):
+        errors.append(f"{display}: metadata must map strings to strings")
 
     # Strip YAML literal-block trailing newlines before length-checking so we measure
     # payload, not YAML serialization (a `description: |\n  …\n` block always carries
@@ -265,23 +279,37 @@ def validate_skill(path: Path) -> list[str]:
     if "$ARGUMENTS" in body and "argument-hint" not in frontmatter:
         errors.append(f"{display}: references $ARGUMENTS but lacks `argument-hint`")
 
-    for tool in _normalise_allowed_tools(frontmatter.get("allowed-tools")):
-        if tool.startswith("mcp__") and not tool.startswith(MCP_PREFIX):
+    try:
+        tools = _normalise_allowed_tools(frontmatter.get("allowed-tools"))
+    except ValueError as exc:
+        errors.append(f"{display}: {exc}")
+        tools = []
+    for tool in tools:
+        if tool in KITTY_MCP_TOOLS or (
+            tool.startswith("mcp__") and not tool.startswith(MCP_PREFIX)
+        ):
             errors.append(
                 f"{display}: MCP tool `{tool}` must use prefix `{MCP_PREFIX}` "
                 f"(plugin `kitty`, server `kitty`)"
             )
-        if tool not in KNOWN_TOOLS:
+        elif tool not in KNOWN_TOOLS:
             errors.append(f"{display}: unknown allowed-tool `{tool}`")
 
-    for reference in _referenced_markdown_files(body):
-        candidates = [path.parent / reference]
-        if reference.startswith("kitty/"):
-            candidates.append(SKILLS_ROOT / reference)
-        if reference.startswith("references/"):
-            candidates.append(SKILLS_ROOT / "kitty" / reference)
-        if not any(candidate.exists() for candidate in candidates):
-            errors.append(f"{display}: missing referenced file `{reference}`")
+    for reference in sorted(_references(body)):
+        target = (path.parent / reference).resolve()
+        if not target.is_relative_to(path.parent.parent.resolve()) or not target.exists():
+            errors.append(f"{display}: missing or external reference `{reference}`")
+
+    if not isinstance(frontmatter.get("disable-model-invocation", False), bool):
+        errors.append(f"{display}: disable-model-invocation must be a boolean")
+    if frontmatter.get("disable-model-invocation") is True:
+        policy_file = path.parent / "agents/openai.yaml"
+        try:
+            policy = yaml.safe_load(policy_file.read_text(encoding="utf-8"))
+            if policy["policy"]["allow_implicit_invocation"] is not False:
+                raise ValueError
+        except (OSError, KeyError, TypeError, ValueError, yaml.YAMLError):
+            errors.append(f"{display}: require allow_implicit_invocation: false in {policy_file}")
 
     if path.parent.name in GATED_SELF_CHECK_SKILLS:
         errors.extend(f"{display}: {err}" for err in check_entry_self_check(body, required=True))

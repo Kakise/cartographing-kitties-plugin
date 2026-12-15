@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Cartographing Kittens</title>
+  <rect width="512" height="512" rx="112" fill="#172339"/>
+  <path d="M75 283 91 103Q94 77 117 89L202 136Q256 122 310 136L395 89Q418 77 421 103L437 283C450 463 62 463 75 283Z" fill="#ffb331"/>
+  <g stroke="#172339" stroke-width="14" stroke-linecap="round" fill="none">
+    <path d="M171 245 256 304 341 245M256 304V322Q229 351 208 325M256 322Q283 351 304 325"/>
+    <path d="M116 304 58 314M128 331 78 355M396 304 454 314M384 331 434 355"/>
+  </g>
+  <g fill="#172339">
+    <circle cx="171" cy="245" r="31"/>
+    <circle cx="341" cy="245" r="31"/>
+    <circle cx="256" cy="301" r="19"/>
+    <path d="m122 127 48 30-54 32zm268 0-48 30 54 32z"/>
+  </g>
+  <g fill="#fff9df">
+    <circle cx="166" cy="239" r="11"/>
+    <circle cx="336" cy="239" r="11"/>
+  </g>
+</svg>

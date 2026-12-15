@@ -1,13 +1,13 @@
 {
   "mcpServers": {
     "kitty": {
-      "command": "uvx",
       "args": [
+        "--from",
+        "cartographing-kittens>=3,<4",
         "cartographing-kittens"
       ],
-      "env": {
-        "KITTY_PROJECT_ROOT": "."
-      }
+      "command": "uvx",
+      "type": "stdio"
     }
   }
 }

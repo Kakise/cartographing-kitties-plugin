@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from typing import Any
 
-from cartograph.server.main import get_context, get_store, mcp
+from cartograph.server import replies
+from cartograph.server.main import APPEND, READ, get_context, get_store, mcp
 
 
-@mcp.tool()
+@mcp.tool(title="Record a pitfall", annotations=APPEND)
 async def add_litter_box_entry(
     category: str,
     description: str,
     context: str = "",
     source_agent: str = "",
-) -> dict[str, Any]:
+) -> replies.Entry:
     """Record a negative lesson in the litter box.
 
     Use this to remember failures, anti-patterns, unsupported approaches,
@@ -48,13 +48,13 @@ async def add_litter_box_entry(
     return {"id": entry_id, "box": "litter", "exported_to": str(export_path)}
 
 
-@mcp.tool()
+@mcp.tool(title="Look up past pitfalls", annotations=READ)
 async def query_litter_box(
     category: str | None = None,
     search: str | None = None,
     limit: int = 50,
     token_budget: int | None = None,
-) -> dict[str, Any]:
+) -> replies.Memory:
     """Query negative lessons from the litter box.
 
     Args:
@@ -99,13 +99,13 @@ async def query_litter_box(
     }
 
 
-@mcp.tool()
+@mcp.tool(title="Record a successful approach", annotations=APPEND)
 async def add_treat_box_entry(
     category: str,
     description: str,
     context: str = "",
     source_agent: str = "",
-) -> dict[str, Any]:
+) -> replies.Entry:
     """Record a positive lesson in the treat box.
 
     Use this to remember best practices, validated patterns, conventions,
@@ -139,13 +139,13 @@ async def add_treat_box_entry(
     return {"id": entry_id, "box": "treat", "exported_to": str(export_path)}
 
 
-@mcp.tool()
+@mcp.tool(title="Look up successful approaches", annotations=READ)
 async def query_treat_box(
     category: str | None = None,
     search: str | None = None,
     limit: int = 50,
     token_budget: int | None = None,
-) -> dict[str, Any]:
+) -> replies.Memory:
     """Query positive lessons from the treat box.
 
     Args:
@@ -188,17 +188,16 @@ async def query_treat_box(
     }
 
 
-@mcp.tool()
-async def get_agent_handoff(run_id: str) -> dict[str, Any]:
+@mcp.tool(title="Retrieve an agent handoff", annotations=READ)
+async def get_agent_handoff(run_id: str) -> replies.Handoff:
     """Fetch a persisted agent-handoff payload by its ``run_id``.
 
-    Skills stage agent run results via the unified output contract; the
-    orchestrator carries only the ``run_id`` through the conversation and pulls
-    the full payload here at synthesis time. Expired records (TTL elapsed) are
-    treated as missing.
+    The Python API ``cartograph.memory.stage_handoff`` stores these records.
+    Workflow journals and context bundles are separate. Expired records
+    are treated as missing.
 
     Args:
-        run_id: The handle returned by ``stage_handoff``.
+        run_id: The identifier used when staging the record.
 
     Returns:
         Dict with the handoff record fields, or ``{"error": ...}`` when the

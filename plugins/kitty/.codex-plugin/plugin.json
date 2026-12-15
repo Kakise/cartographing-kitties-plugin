@@ -1,15 +1,32 @@
 {
-  "name": "kitty",
-  "version": "2.0.1",
-  "description": "AST-powered codebase intelligence for AI coding agents.",
   "author": {
     "email": "cartographing-kittens@a-smol-cat.fr",
     "name": "Kakise",
     "url": "https://a-smol-cat.fr"
   },
+  "description": "Map a repository, trace callers and dependencies, and plan changes with a local code graph.",
   "homepage": "https://github.com/Kakise/cartographing-kitties-plugin",
-  "repository": "https://github.com/Kakise/cartographing-kitties-plugin",
-  "license": "MIT",
+  "interface": {
+    "brandColor": "#FFB331",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "category": "Developer Tools",
+    "composerIcon": "./assets/icon.png",
+    "defaultPrompt": [
+      "Map this repository and show the entry points.",
+      "What would break if I renamed this symbol?",
+      "Trace how this function reaches the database."
+    ],
+    "developerName": "Kakise",
+    "displayName": "Cartographing Kittens",
+    "logo": "./assets/icon.png",
+    "longDescription": "Explore the local code graph of a Python, JavaScript, TypeScript, Rust or C++ project. Trace calls and imports, find affected code before a refactor, and review changes against a plan.",
+    "shortDescription": "Trace code, dependencies and the impact of a change.",
+    "websiteURL": "https://github.com/Kakise/cartographing-kitties-plugin"
+  },
   "keywords": [
     "codebase-intelligence",
     "ast",
@@ -19,25 +36,11 @@
     "mcp",
     "code-navigation"
   ],
-  "skills": "./skills",
+  "license": "MIT",
   "mcpServers": "./.mcp.json",
-  "interface": {
-    "brandColor": "#f59e0b",
-    "capabilities": [
-      "Interactive",
-      "Read",
-      "Write"
-    ],
-    "category": "Developer Tools",
-    "defaultPrompt": [
-      "Map the main modules in this repo.",
-      "What depends on this symbol?",
-      "Find auth-related code paths."
-    ],
-    "developerName": "Kakise",
-    "displayName": "Cartographing Kittens",
-    "longDescription": "Explore structure, trace dependencies, assess blast radius, and run semantic code search through an MCP-backed AST graph.",
-    "shortDescription": "Graph-powered codebase intelligence for AI coding agents.",
-    "websiteURL": "https://github.com/Kakise/cartographing-kitties-plugin"
-  }
+  "name": "kitty",
+  "onboardingSkill": "./skills/kitty-index/SKILL.md",
+  "repository": "https://github.com/Kakise/cartographing-kitties-plugin",
+  "skills": "./skills",
+  "version": "3.0.0"
 }
