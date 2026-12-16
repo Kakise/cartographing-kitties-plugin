@@ -9,9 +9,9 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SOURCE_DIR = REPO_ROOT / "plugins" / "kitty" / "_source" / "agents"
-ANNOTATOR_NAMES = {"cartographing-kitten"}
-MCP_PREFIX = "mcp__plugin_kitty_kitty__"
+SOURCE_DIR = REPO_ROOT / "plugins" / "chatons" / "_source" / "agents"
+ANNOTATOR_NAMES = {"chaton-cartographe"}
+MCP_PREFIX = "mcp__plugin_chatons_chatons__"
 RESEARCH_REVIEW_BUILTIN_TOOL_BUDGET = {"Read", "Grep", "Glob"}
 ANNOTATOR_BUILTIN_TOOL_BUDGET = {"Read"}
 
@@ -45,10 +45,10 @@ def test_skill_generator_check_is_clean() -> None:
 
 
 def test_agent_sources_drive_manifest_outputs() -> None:
-    source_dir = REPO_ROOT / "plugins" / "kitty" / "_source" / "agents"
+    source_dir = REPO_ROOT / "plugins" / "chatons" / "_source" / "agents"
     source_names = {path.stem for path in source_dir.glob("*.yaml")}
     manifest = json.loads(
-        (REPO_ROOT / "plugins" / "kitty" / "agents" / "manifest.json").read_text()
+        (REPO_ROOT / "plugins" / "chatons" / "agents" / "manifest.json").read_text()
     )
     manifest_names = {entry["name"] for entry in manifest["agents"]}
 
@@ -56,7 +56,7 @@ def test_agent_sources_drive_manifest_outputs() -> None:
 
 
 def test_agent_source_schema_has_required_contract_fields() -> None:
-    source_dir = REPO_ROOT / "plugins" / "kitty" / "_source" / "agents"
+    source_dir = REPO_ROOT / "plugins" / "chatons" / "_source" / "agents"
 
     for path in source_dir.glob("*.yaml"):
         data = yaml.safe_load(path.read_text())
@@ -66,14 +66,14 @@ def test_agent_source_schema_has_required_contract_fields() -> None:
         assert "model" not in data
         assert data["tools"]
         # `mcp_tools` was a custom field Claude Code ignored; MCP tools now live in
-        # `tools:` with the `mcp__plugin_kitty_kitty__` prefix per spec.
+        # `tools:` with the `mcp__plugin_chatons_chatons__` prefix per spec.
         assert "mcp_tools" not in data
         assert data["developer_instructions"].startswith("# ")
 
 
 def test_skill_sources_drive_skill_outputs() -> None:
-    source_dir = REPO_ROOT / "plugins" / "kitty" / "_source" / "skills"
-    output_dir = REPO_ROOT / "plugins" / "kitty" / "skills"
+    source_dir = REPO_ROOT / "plugins" / "chatons" / "_source" / "skills"
+    output_dir = REPO_ROOT / "plugins" / "chatons" / "skills"
     source_dirs = {
         yaml.safe_load(path.read_text())["directory"] for path in source_dir.glob("*.yaml")
     }
@@ -83,10 +83,10 @@ def test_skill_sources_drive_skill_outputs() -> None:
 
 
 def test_all_legacy_commands_are_discoverable_as_skills() -> None:
-    plugin = REPO_ROOT / "plugins" / "kitty"
+    plugin = REPO_ROOT / "plugins" / "chatons"
     assert not (plugin / "commands").exists()
     assert not (plugin / "_source/commands").exists()
-    for name in ("kitty-index", "kitty-status", "kitty-plans", "kitty-explore"):
+    for name in ("chatons-index", "chatons-status", "chatons-plans", "chatons-explore"):
         skill = plugin / "skills" / name / "SKILL.md"
         metadata = yaml.safe_load(skill.read_text().split("---", 2)[1])
         assert metadata["name"] == name
@@ -96,22 +96,22 @@ def test_all_legacy_commands_are_discoverable_as_skills() -> None:
 
 
 def test_explicit_workflow_entry_points_and_plan_gate() -> None:
-    skills = REPO_ROOT / "plugins" / "kitty" / "skills"
-    for name in ("kitty-index", "kitty-annotate", "kitty-lfg", "kitty-work", "kitty-bump-version"):
+    skills = REPO_ROOT / "plugins" / "chatons" / "skills"
+    for name in ("chatons-index", "chatons-annotate", "chatons-lfg", "chatons-work", "chatons-bump-version"):
         _, frontmatter, _ = (skills / name / "SKILL.md").read_text().split("---", 2)
         assert yaml.safe_load(frontmatter)["disable-model-invocation"] is True
-    lfg = (skills / "kitty-lfg" / "SKILL.md").read_text()
-    assert lfg.index('plan_set_status(path, "ready")') < lfg.index("../kitty-work/SKILL.md")
-    work = (skills / "kitty-work" / "SKILL.md").read_text()
+    lfg = (skills / "chatons-lfg" / "SKILL.md").read_text()
+    assert lfg.index('plan_set_status(path, "ready")') < lfg.index("../chatons-work/SKILL.md")
+    work = (skills / "chatons-work" / "SKILL.md").read_text()
     assert "plan_status(path)" in work and "`ready`" in work and "`in_progress`" in work
     assert "`approved`" not in work
 
 
 def test_generated_manifest_json_parses() -> None:
     manifest_paths = [
-        REPO_ROOT / "plugins" / "kitty" / ".claude-plugin" / "plugin.json",
-        REPO_ROOT / "plugins" / "kitty" / ".mcp.json",
-        REPO_ROOT / "plugins" / "kitty" / "agents" / "manifest.json",
+        REPO_ROOT / "plugins" / "chatons" / ".claude-plugin" / "plugin.json",
+        REPO_ROOT / "plugins" / "chatons" / ".mcp.json",
+        REPO_ROOT / "plugins" / "chatons" / "agents" / "manifest.json",
     ]
 
     for path in manifest_paths:

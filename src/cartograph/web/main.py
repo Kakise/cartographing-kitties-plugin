@@ -6,7 +6,7 @@ def serve(
     project_root: str = ".",
     storage_root: str | None = None,
 ) -> None:
-    """CLI entry point — starts the web graph explorer (kitty-graph command)."""
+    """CLI entry point — starts the web graph explorer (chatons-graph command)."""
     import sys
 
     from cartograph.compat import resolve_storage_paths
@@ -15,7 +15,7 @@ def serve(
     if not paths.db_path.exists():
         print(
             f"No graph database found at {paths.db_path}\n"
-            "Run 'uvx cartographing-kittens' as an MCP server first to index your codebase.",
+            "Run 'uvx chatons-cartographes' as an MCP server first to index your codebase.",
             file=sys.stderr,
         )
         sys.exit(1)

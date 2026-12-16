@@ -38,6 +38,34 @@ def _load_embedder_or_skip() -> Embedder:
     return embedder
 
 
+class TestModelPathEnvironment:
+    """``CHATONS_EMBED_MODEL_PATH`` is canonical since the rebrand; ``KITTY_EMBED_MODEL_PATH`` stays honoured."""
+
+    def test_embed_model_path_prefers_chatons_env(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("KITTY_EMBED_MODEL_PATH", str(tmp_path / "legacy"))
+        monkeypatch.setenv("CHATONS_EMBED_MODEL_PATH", str(tmp_path / "canonical"))
+
+        embedder = Embedder.get_instance()
+
+        assert embedder._model_name_or_path == str(tmp_path / "canonical")
+
+    def test_embed_model_path_falls_back_to_kitty_env(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("CHATONS_EMBED_MODEL_PATH", raising=False)
+        monkeypatch.setenv("KITTY_EMBED_MODEL_PATH", str(tmp_path / "legacy"))
+
+        embedder = Embedder.get_instance()
+
+        assert embedder._model_name_or_path == str(tmp_path / "legacy")
+
+    def test_embed_model_path_defaults_to_hub_model_without_env(self, monkeypatch):
+        monkeypatch.delenv("CHATONS_EMBED_MODEL_PATH", raising=False)
+        monkeypatch.delenv("KITTY_EMBED_MODEL_PATH", raising=False)
+
+        embedder = Embedder.get_instance()
+
+        assert embedder._model_name_or_path == DEFAULT_MODEL
+
+
 class TestEmbedder:
     def test_embed_returns_correct_dimension(self):
         embedder = _load_embedder_or_skip()

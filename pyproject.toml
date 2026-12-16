@@ -1,12 +1,12 @@
 # ---- Project Info and Dependencies ----
 
 [project.urls]
-Repository = "https://github.com/Kakise/cartographing-kitties-plugin"
+Repository = "https://github.com/Kakise/chatons-cartographes-plugin"
 # Homepage = "https://..."
 # Documentation = "https://..."
 
 [project]
-name = "cartographing-kittens"
+name = "chatons-cartographes"
 description = "AST-powered codebase intelligence framework for AI coding agents"
 authors = [
     { name="Kakise", email="cartographing-kittens@a-smol-cat.fr" },
@@ -75,14 +75,14 @@ dev = [
 
 [project.scripts]
 # Add script entry points here:
-cartographing-kittens = "cartograph:main"
-kitty-graph = "cartograph:serve"
-kitty-generate-agents = "scripts.generate_agents:main"
-kitty-generate-manifests = "scripts.generate_manifests:main"
-kitty-generate-skills = "scripts.generate_skills:main"
-kitty-generate-tool-reference = "scripts.generate_tool_reference:main"
-kitty-plan-status = "scripts.plan_status:main"
-kitty-validate-skills = "scripts.validate_skills:main"
+chatons-cartographes = "cartograph:main"
+chatons-graph = "cartograph:serve"
+chatons-generate-agents = "scripts.generate_agents:main"
+chatons-generate-manifests = "scripts.generate_manifests:main"
+chatons-generate-skills = "scripts.generate_skills:main"
+chatons-generate-tool-reference = "scripts.generate_tool_reference:main"
+chatons-plan-status = "scripts.plan_status:main"
+chatons-validate-skills = "scripts.validate_skills:main"
 
 
 # ---- Build system ----

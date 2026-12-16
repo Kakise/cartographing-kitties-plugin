@@ -175,5 +175,5 @@ def test_project_plan_paths_are_confined(tmp_path: Path, monkeypatch: pytest.Mon
             assert not (await plan_audit())["ok"]
             assert not (tmp_path / "outside.md").exists()
 
-    monkeypatch.setenv("KITTY_PROJECT_ROOT", str(tmp_path))
+    monkeypatch.setenv("CHATONS_PROJECT_ROOT", str(tmp_path))
     asyncio.run(exercise())

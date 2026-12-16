@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "description": "Runtime-neutral declaration of Chatons Cartographes framework subagents.",
+  "agents": [
+    {
+      "name": "chaton-cartographe",
+      "path": "./chaton-cartographe.md",
+      "role": "annotation",
+      "runtimes": {
+        "claude_code": "directory-discovered"
+      }
+    },
+    {
+      "name": "chaton-expert-context",
+      "path": "./chaton-expert-context.md",
+      "role": "review",
+      "runtimes": {
+        "claude_code": "directory-discovered"
+      }
+    },
+    {
+      "name": "chaton-expert-correctness",
+      "path": "./chaton-expert-correctness.md",
+      "role": "review",
+      "runtimes": {
+        "claude_code": "directory-discovered"
+      }
+    },
+    {
+      "name": "chaton-expert-impact",
+      "path": "./chaton-expert-impact.md",
+      "role": "review",
+      "runtimes": {
+        "claude_code": "directory-discovered"
+      }
+    },
+    {
+      "name": "chaton-expert-structure",
+      "path": "./chaton-expert-structure.md",
+      "role": "review",
+      "runtimes": {
+        "claude_code": "directory-discovered"
+      }
+    },
+    {
+      "name": "chaton-expert-testing",
+      "path": "./chaton-expert-testing.md",
+      "role": "review",
+      "runtimes": {
+        "claude_code": "directory-discovered"
+      }
+    },
+    {
+      "name": "chaton-libraire",
+      "path": "./chaton-libraire.md",
+      "role": "research",
+      "runtimes": {
+        "claude_code": "directory-discovered"
+      }
+    }
+  ]
+}

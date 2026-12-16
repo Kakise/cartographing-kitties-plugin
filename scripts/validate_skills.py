@@ -13,22 +13,22 @@ import yaml
 def _repo_root() -> Path:
     candidates = [Path.cwd(), Path(__file__).resolve().parents[1]]
     for candidate in candidates:
-        if (candidate / "plugins" / "kitty").exists() and (candidate / "pyproject.toml").exists():
+        if (candidate / "plugins" / "chatons").exists() and (candidate / "pyproject.toml").exists():
             return candidate
     return Path(__file__).resolve().parents[1]
 
 
 REPO_ROOT = _repo_root()
-SKILLS_ROOT = REPO_ROOT / "plugins" / "kitty" / "skills"
+SKILLS_ROOT = REPO_ROOT / "plugins" / "chatons" / "skills"
 MAX_SKILL_LINES = 500
 # Limits from https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices
 MAX_DESCRIPTION_CHARS = 1024
 MAX_WHEN_TO_USE_CHARS = 1024
 # https://agentskills.io/specification — no leading, trailing or repeated hyphens.
 NAME_PATTERN = re.compile(r"(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*")
-# Plugin prefix Claude Code applies to MCP tools served by `plugins/kitty` for server `kitty`.
-MCP_PREFIX = "mcp__plugin_kitty_kitty__"
-KITTY_MCP_TOOLS = frozenset(
+# Plugin prefix Claude Code applies to MCP tools served by `plugins/chatons` for server `chatons`.
+MCP_PREFIX = "mcp__plugin_chatons_chatons__"
+CHATONS_MCP_TOOLS = frozenset(
     {
         "add_litter_box_entry",
         "add_treat_box_entry",
@@ -61,7 +61,7 @@ KITTY_MCP_TOOLS = frozenset(
 )
 BUILTIN_TOOLS = frozenset({"Read", "Grep", "Glob", "Bash", "Task", "Write", "Edit", "MultiEdit"})
 KNOWN_TOOLS: frozenset[str] = frozenset(
-    {f"{MCP_PREFIX}{tool}" for tool in KITTY_MCP_TOOLS} | BUILTIN_TOOLS
+    {f"{MCP_PREFIX}{tool}" for tool in CHATONS_MCP_TOOLS} | BUILTIN_TOOLS
 )
 
 # Orchestration-script rules (spec §11). The args prologue every `*.orch.js` must carry, the
@@ -71,21 +71,21 @@ ORCH_ARGS_PROLOGUE = "typeof args === 'string' ? JSON.parse(args)"
 MAX_ORCH_LINES = 200
 ENTRY_SELF_CHECK_SENTINEL = "<!-- entry-self-check -->"
 # Phase skills whose body must carry the entry self-check sentinel (spec §7, plan Unit 6).
-# Keyed by skill directory name (== plugins/kitty/skills/<dir>/SKILL.md). kitty-lfg is absent
-# by design (its work-gate is satisfied by its own plan phase, not a self-check); the kitty
+# Keyed by skill directory name (== plugins/chatons/skills/<dir>/SKILL.md). chatons-lfg is absent
+# by design (its work-gate is satisfied by its own plan phase, not a self-check); the chatons
 # router is absent because the conductor enforces gates, it is not itself gated.
 GATED_SELF_CHECK_SKILLS: frozenset[str] = frozenset(
-    {"kitty-work", "kitty-review", "kitty-plan", "kitty-brainstorm"}
+    {"chatons-work", "chatons-review", "chatons-plan", "chatons-brainstorm"}
 )
 EXPECTED_AGENT_ROSTER: frozenset[str] = frozenset(
     {
-        "librarian-kitten",
-        "expert-kitten-correctness",
-        "expert-kitten-testing",
-        "expert-kitten-impact",
-        "expert-kitten-structure",
-        "expert-kitten-context",
-        "cartographing-kitten",
+        "chaton-libraire",
+        "chaton-expert-correctness",
+        "chaton-expert-testing",
+        "chaton-expert-impact",
+        "chaton-expert-structure",
+        "chaton-expert-context",
+        "chaton-cartographe",
     }
 )
 # Matches a `scriptPath:` or `name:` key used as a Workflow({...}) argument — i.e. appearing
@@ -285,12 +285,12 @@ def validate_skill(path: Path) -> list[str]:
         errors.append(f"{display}: {exc}")
         tools = []
     for tool in tools:
-        if tool in KITTY_MCP_TOOLS or (
+        if tool in CHATONS_MCP_TOOLS or (
             tool.startswith("mcp__") and not tool.startswith(MCP_PREFIX)
         ):
             errors.append(
                 f"{display}: MCP tool `{tool}` must use prefix `{MCP_PREFIX}` "
-                f"(plugin `kitty`, server `kitty`)"
+                f"(plugin `chatons`, server `chatons`)"
             )
         elif tool not in KNOWN_TOOLS:
             errors.append(f"{display}: unknown allowed-tool `{tool}`")
@@ -317,11 +317,11 @@ def validate_skill(path: Path) -> list[str]:
     return errors
 
 
-def _validate_kitty_router_spawn_map() -> list[str]:
-    """Enforce: every agent in agents/manifest.json appears in kitty/SKILL.md spawn map."""
+def _validate_chatons_router_spawn_map() -> list[str]:
+    """Enforce: every agent in agents/manifest.json appears in chatons/SKILL.md spawn map."""
 
-    router_path = SKILLS_ROOT / "kitty" / "SKILL.md"
-    manifest_path = REPO_ROOT / "plugins" / "kitty" / "agents" / "manifest.json"
+    router_path = SKILLS_ROOT / "chatons" / "SKILL.md"
+    manifest_path = REPO_ROOT / "plugins" / "chatons" / "agents" / "manifest.json"
     if not router_path.exists() or not manifest_path.exists():
         return []
 
@@ -360,7 +360,7 @@ def _validate_orchestration_scripts() -> list[str]:
 def _manifest_agent_names() -> list[str]:
     """Return the agent names declared in agents/manifest.json (empty if absent)."""
 
-    manifest_path = REPO_ROOT / "plugins" / "kitty" / "agents" / "manifest.json"
+    manifest_path = REPO_ROOT / "plugins" / "chatons" / "agents" / "manifest.json"
     if not manifest_path.exists():
         return []
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -371,7 +371,7 @@ def validate_all() -> list[str]:
     errors: list[str] = []
     for skill_path in sorted(SKILLS_ROOT.glob("*/SKILL.md")):
         errors.extend(validate_skill(skill_path))
-    errors.extend(_validate_kitty_router_spawn_map())
+    errors.extend(_validate_chatons_router_spawn_map())
     errors.extend(_validate_orchestration_scripts())
     errors.extend(check_exact_roster(_manifest_agent_names(), set(EXPECTED_AGENT_ROSTER)))
     # check_entry_self_check is wired per-skill in validate_skill() for the

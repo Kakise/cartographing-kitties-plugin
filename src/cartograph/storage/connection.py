@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 # work; only the dense leg of hybrid search is disabled).
 _VEC_DEPENDENT_MIGRATIONS: set[int] = {6}
 
-_VEC_FLAG_ATTR = "_kitty_vec_available"
+_VEC_FLAG_ATTR = "_chatons_vec_available"
 
 
 class _CartographConnection(sqlite3.Connection):
@@ -24,7 +24,7 @@ class _CartographConnection(sqlite3.Connection):
 
     The base ``sqlite3.Connection`` has no ``__dict__`` and rejects ad-hoc
     attribute writes, so we use a thin subclass to stamp the
-    ``_kitty_vec_available`` flag without standing up a separate id-keyed
+    ``_chatons_vec_available`` flag without standing up a separate id-keyed
     registry that would need lifecycle bookkeeping.
     """
 

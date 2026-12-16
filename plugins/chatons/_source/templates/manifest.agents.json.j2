@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "description": "Runtime-neutral declaration of Chatons Cartographes framework subagents.",
+  "agents": [
+{% for agent in agents %}
+    {
+      "name": "{{ agent.name }}",
+      "path": "./{{ agent.name }}.md",
+      "role": "{{ agent.role }}",
+      "runtimes": {
+        "claude_code": "{{ agent.runtimes.claude_code }}"
+      }
+    }{% if not loop.last %},{% endif %}
+{% endfor %}
+  ]
+}

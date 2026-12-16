@@ -41,7 +41,7 @@ def test_orch_prologue_missing_errors(tmp_path: Path) -> None:
 
 def test_no_scriptpath_clean_no_error(tmp_path: Path) -> None:
     contents = (
-        "export const meta = { name: 'kitty-x', description: 'ok' }\n"
+        "export const meta = { name: 'chatons-x', description: 'ok' }\n"
         + PROLOGUE_LINE
         + "const out = await Workflow({ items: A.items })\n"
         + "return out\n"
@@ -59,7 +59,7 @@ def test_no_scriptpath_workflow_scriptpath_errors(tmp_path: Path) -> None:
 
 
 def test_no_scriptpath_workflow_name_errors(tmp_path: Path) -> None:
-    contents = PROLOGUE_LINE + "const out = await Workflow({\n  name: 'kitty-x',\n})\n"
+    contents = PROLOGUE_LINE + "const out = await Workflow({\n  name: 'chatons-x',\n})\n"
     path = _write_orch(tmp_path, "wfname.orch.js", contents)
     errors = validate_skills.check_no_scriptpath(path)
     assert len(errors) == 1
@@ -77,7 +77,7 @@ def test_no_scriptpath_export_meta_name_no_error(tmp_path: Path) -> None:
     # The canonical export-meta-with-name shape (multi-line) must not trip the check.
     contents = (
         "export const meta = {\n"
-        "  name: 'kitty-review',\n"
+        "  name: 'chatons-review',\n"
         "  description: 'review orchestration',\n"
         "}\n" + PROLOGUE_LINE + "return {}\n"
     )
@@ -127,13 +127,13 @@ def test_entry_self_check_not_required_no_error() -> None:
 # --- check_exact_roster --------------------------------------------------------------
 
 EXPECTED_SEVEN = {
-    "librarian-kitten",
-    "expert-kitten-correctness",
-    "expert-kitten-testing",
-    "expert-kitten-impact",
-    "expert-kitten-structure",
-    "expert-kitten-context",
-    "cartographing-kitten",
+    "chaton-libraire",
+    "chaton-expert-correctness",
+    "chaton-expert-testing",
+    "chaton-expert-impact",
+    "chaton-expert-structure",
+    "chaton-expert-context",
+    "chaton-cartographe",
 }
 
 
@@ -142,17 +142,17 @@ def test_exact_roster_matches_no_error() -> None:
 
 
 def test_exact_roster_six_errors() -> None:
-    six = sorted(EXPECTED_SEVEN - {"cartographing-kitten"})
+    six = sorted(EXPECTED_SEVEN - {"chaton-cartographe"})
     errors = validate_skills.check_exact_roster(six, EXPECTED_SEVEN)
     assert len(errors) == 1
-    assert "missing cartographing-kitten" in errors[0]
+    assert "missing chaton-cartographe" in errors[0]
 
 
 def test_exact_roster_eight_errors() -> None:
-    eight = sorted(EXPECTED_SEVEN | {"librarian-kitten-flow"})
+    eight = sorted(EXPECTED_SEVEN | {"chaton-libraire-flow"})
     errors = validate_skills.check_exact_roster(eight, EXPECTED_SEVEN)
     assert len(errors) == 1
-    assert "unexpected librarian-kitten-flow" in errors[0]
+    assert "unexpected chaton-libraire-flow" in errors[0]
 
 
 def test_exact_roster_module_constant_matches_expected() -> None:

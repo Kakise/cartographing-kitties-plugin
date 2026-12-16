@@ -1,0 +1,34 @@
+{
+  "author": {
+    "email": "cartographing-kittens@a-smol-cat.fr",
+    "name": "Kakise",
+    "url": "https://a-smol-cat.fr"
+  },
+  "description": "Map a repository, trace callers and dependencies, and plan changes with a local code graph.",
+  "displayName": "Chatons Cartographes",
+  "homepage": "https://github.com/Kakise/chatons-cartographes-plugin",
+  "icon": "./assets/icon.png",
+  "keywords": [
+    "codebase-intelligence",
+    "ast",
+    "tree-sitter",
+    "dependency-graph",
+    "impact-analysis",
+    "mcp",
+    "code-navigation"
+  ],
+  "license": "MIT",
+  "name": "chatons",
+  "network": {
+    "hosts": [
+      "pypi.org",
+      "files.pythonhosted.org",
+      "github.com",
+      "release-assets.githubusercontent.com",
+      "huggingface.co",
+      "*.hf.co"
+    ]
+  },
+  "repository": "https://github.com/Kakise/chatons-cartographes-plugin",
+  "version": "4.0.0"
+}

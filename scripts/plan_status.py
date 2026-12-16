@@ -2,7 +2,7 @@
 
 Historically this file held the argparse CLI. It moved into the distributable
 package at :mod:`cartograph.planning.cli` so end users (running
-``uvx cartographing-kittens``) get plan tooling. This shim keeps the repo's
+``uvx chatons-cartographes``) get plan tooling. This shim keeps the repo's
 ``scripts/plan_status.py`` entry point and pre-commit hook working, and keeps
 re-exporting the public CLI symbols (e.g. ``main``, ``_branch_match``) so
 existing importers continue to resolve.

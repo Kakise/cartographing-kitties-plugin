@@ -60,7 +60,7 @@ class TestPackageEntrypoints:
             sys,
             "argv",
             [
-                "kitty-graph",
+                "chatons-graph",
                 "--project-root",
                 str(project_root),
                 "--storage-root",
@@ -85,7 +85,7 @@ class TestPackageEntrypoints:
             sys,
             "argv",
             [
-                "kitty-graph",
+                "chatons-graph",
                 "--project-root",
                 str(project_root),
             ],
@@ -135,8 +135,8 @@ class TestServerMainLifespan:
     @pytest.mark.anyio
     async def test_lifespan_sets_and_clears_global_state(self, tmp_path: Path, monkeypatch):
         paths = resolve_storage_paths(tmp_path / "project", storage_root=tmp_path / "storage")
-        monkeypatch.setenv("KITTY_PROJECT_ROOT", str(paths.project_root))
-        monkeypatch.setenv("KITTY_STORAGE_ROOT", str(paths.storage_root))
+        monkeypatch.setenv("CHATONS_PROJECT_ROOT", str(paths.project_root))
+        monkeypatch.setenv("CHATONS_STORAGE_ROOT", str(paths.storage_root))
 
         async with server_main.lifespan(server_main.mcp):
             assert server_main._store is not None

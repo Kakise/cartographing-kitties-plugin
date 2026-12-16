@@ -53,9 +53,9 @@ def run_server(
     Raises ``ValueError`` naming the unanswered request ids together with the tail of
     the server's stderr, so a crashed or hung server fails with a useful message.
     """
-    env = {**os.environ, "KITTY_PROJECT_ROOT": str(project_root)}
+    env = {**os.environ, "CHATONS_PROJECT_ROOT": str(project_root)}
     if storage_root is not None:
-        env["KITTY_STORAGE_ROOT"] = str(storage_root)
+        env["CHATONS_STORAGE_ROOT"] = str(storage_root)
 
     expected_ids = [json.loads(message)["id"] for message in messages if "id" in json.loads(message)]
     responses: dict[object, dict] = {}

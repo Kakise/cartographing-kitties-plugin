@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-WORKFLOWS_DIR = REPO_ROOT / "plugins" / "kitty" / "skills" / "kitty" / "references" / "workflows"
+WORKFLOWS_DIR = REPO_ROOT / "plugins" / "chatons" / "skills" / "chatons" / "references" / "workflows"
 FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures" / "orch"
 RUNNER = FIXTURE_DIR / "runner.mjs"
 BUNDLE = FIXTURE_DIR / "bundle.md"

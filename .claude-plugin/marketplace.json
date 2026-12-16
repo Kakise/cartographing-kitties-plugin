@@ -1,5 +1,5 @@
 {
-  "name": "cartographing-kitties",
+  "name": "chatons-cartographes",
   "owner": {
     "email": "cartographing-kittens@a-smol-cat.fr",
     "name": "Kakise",
@@ -7,19 +7,19 @@
   },
   "metadata": {
     "description": "Trace code, dependencies and the impact of a change.",
-    "version": "3.0.0"
+    "version": "4.0.0"
   },
   "plugins": [
     {
-      "name": "kitty",
-      "source": "./plugins/kitty",
+      "name": "chatons",
+      "source": "./plugins/chatons",
       "description": "Map a repository, trace callers and dependencies, and plan changes with a local code graph.",
       "author": {
         "email": "cartographing-kittens@a-smol-cat.fr",
         "name": "Kakise",
         "url": "https://a-smol-cat.fr"
       },
-      "homepage": "https://github.com/Kakise/cartographing-kitties-plugin",
+      "homepage": "https://github.com/Kakise/chatons-cartographes-plugin",
       "tags": [
         "codebase-intelligence",
         "ast",

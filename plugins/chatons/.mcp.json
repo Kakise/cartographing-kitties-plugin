@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "chatons": {
+      "args": [
+        "--from",
+        "chatons-cartographes>=4,<5",
+        "chatons-cartographes"
+      ],
+      "command": "uvx",
+      "type": "stdio"
+    }
+  }
+}
