@@ -80,6 +80,7 @@ class TestResolveStoragePaths:
         project_root = tmp_path / "project"
         project_root.mkdir()
         monkeypatch.delenv("CHATONS_STORAGE_ROOT", raising=False)
+        monkeypatch.delenv("KITTY_STORAGE_ROOT", raising=False)
         monkeypatch.setenv("CARTOGRAPH_STORAGE_ROOT", str(tmp_path / "central"))
 
         paths = resolve_storage_paths(project_root)
@@ -121,6 +122,7 @@ def test_workspace_environment_precedence(tmp_path: Path, monkeypatch) -> None:
     from cartograph.compat import resolve_project_root
 
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("KITTY_PROJECT_ROOT", raising=False)
     monkeypatch.setenv("CHATONS_PROJECT_ROOT", "${CLAUDE_PROJECT_DIR}")
     monkeypatch.setenv("CARTOGRAPH_PROJECT_ROOT", " ")
     monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(tmp_path / "workspace"))

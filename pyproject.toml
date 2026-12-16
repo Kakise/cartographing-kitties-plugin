@@ -9,7 +9,7 @@ Repository = "https://github.com/Kakise/chatons-cartographes-plugin"
 name = "chatons-cartographes"
 description = "AST-powered codebase intelligence framework for AI coding agents"
 authors = [
-    { name="Kakise", email="chatons-cartographes@a-smol-cat.fr" },
+    { name="Kakise", email="cartographing-kittens@a-smol-cat.fr" },
 ]
 readme = "README.md"
 license = "MIT"

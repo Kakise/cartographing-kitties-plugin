@@ -5,7 +5,7 @@ plugin:
   description: Map a repository, trace callers and dependencies, and plan changes with a local code graph.
   author:
     name: Kakise
-    email: chatons-cartographes@a-smol-cat.fr
+    email: cartographing-kittens@a-smol-cat.fr
     url: https://a-smol-cat.fr
   homepage: &homepage https://github.com/Kakise/chatons-cartographes-plugin
   repository: *homepage

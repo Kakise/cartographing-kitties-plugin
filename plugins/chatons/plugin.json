@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "author": {
-    "email": "chatons-cartographes@a-smol-cat.fr",
+    "email": "cartographing-kittens@a-smol-cat.fr",
     "name": "Kakise",
     "url": "https://a-smol-cat.fr"
   },
