@@ -1,89 +1,90 @@
-# Cartographing Kittens
+# Chatons Cartographes
 
-Kitty builds a local SQLite graph of your code with [tree-sitter](https://tree-sitter.github.io/tree-sitter/).
+Chatons Cartographes builds a local SQLite graph of your code with [tree-sitter](https://tree-sitter.github.io/tree-sitter/).
 Ask which tests depend on a function, trace calls across files, or use the graph
 to plan and review a change.
 
-**V3** ships 14 skills, 27 [MCP tools](#mcp-tools) and three prompts.
-See [migration and local testing](docs/migrations/v3.md) for the new approval
+**4.0** ships 14 skills, 27 [MCP tools](#mcp-tools) and three prompts under a new name:
+formerly Cartographing Kittens, now Chatons Cartographes. The [rebrand migration](docs/migrations/chatons-cartographes.md)
+lists the renamed install IDs, commands and environment variables.
+See [migration and local testing](docs/migrations/v3.md) for the approval
 step, project binding and error handling. The marketplace launcher requires a
-published 3.x server. Use the local build instructions before release.
+published 4.x server. Use the local build instructions before release.
 
-## Install the Kitty plugin
+## Install the Chatons Cartographes plugin
 
-You can install `kitty` in **Codex**, **Claude Code** or **Hermes Agent**. Each client loads the same
-[skills](./plugins/kitty/skills) and starts the server with
-`uvx --from "cartographing-kittens>=3,<4" cartographing-kittens`.
+You can install `chatons` in **Codex**, **Claude Code** or **Hermes Agent**. Each client loads the same
+[skills](./plugins/chatons/skills) and starts the server with
+`uvx --from "chatons-cartographes>=4,<5" chatons-cartographes`.
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and make sure `uvx` is on
 your `PATH`. The plugin handles MCP registration.
 
 On first use, uv can download Python from GitHub and packages from PyPI.
 Hybrid search can download a Model2Vec model from Hugging Face. Embeddings
 are computed locally. For a disconnected setup, preinstall the server and
-set `KITTY_EMBED_MODEL_PATH` to an existing local model directory.
+set `CHATONS_EMBED_MODEL_PATH` to an existing local model directory.
 
 Run the commands below in your terminal. **For a local checkout**, run them from the repository
-root and replace `Kakise/cartographing-kitties-plugin` with `./` in each `marketplace add` command.
-Keep the marketplace names as shown. Codex uses `cartographing-kittens` and Claude Code uses
-`cartographing-kitties`.
+root and replace `Kakise/chatons-cartographes-plugin` with `./` in each `marketplace add` command.
+Both marketplaces are named `chatons-cartographes`.
 
 ### Codex CLI
 
 ```bash
-codex plugin marketplace add Kakise/cartographing-kitties-plugin
-codex plugin add kitty@cartographing-kittens
+codex plugin marketplace add Kakise/chatons-cartographes-plugin
+codex plugin add chatons@chatons-cartographes
 ```
 
-You can also select **Cartographing Kittens** in `/plugins` after adding the marketplace.
-Start a session in the project, run `$kitty:kitty-index` and confirm the project
-path. Then try `$kitty:kitty-explore Map the main modules in this project.`
+You can also select **Chatons Cartographes** in `/plugins` after adding the marketplace.
+Start a session in the project, run `$chatons:chatons-index` and confirm the project
+path. Then try `$chatons:chatons-explore Map the main modules in this project.`
 Codex runs the workflows inline.
 
 ### Claude Code
 
 ```bash
-claude plugin marketplace add Kakise/cartographing-kitties-plugin
-claude plugin install kitty@cartographing-kitties
+claude plugin marketplace add Kakise/chatons-cartographes-plugin
+claude plugin install chatons@chatons-cartographes
 ```
 
-Start a new Claude Code session in your project and run `/kitty:kitty-index`.
-Claude Code can delegate research and review to the [framework agents](./plugins/kitty/agents).
+Start a new Claude Code session in your project and run `/chatons:chatons-index`.
+Claude Code can delegate research and review to the [framework agents](./plugins/chatons/agents).
 
 ### Hermes Agent
 
 Install the plugin subdirectory with [Hermes Agent](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.4)
-(tested with 1.0.4). These commands use the default branch once V3 is merged
-and the 3.x server is on PyPI. For a local build, see the
+(tested with 1.0.4). These commands use the default branch once the 4.x server
+is on PyPI. For a local build, see the
 [Hermes preview instructions](docs/migrations/v3.md#test-hermes-before-release).
 
 ```bash
-hermes plugins install Kakise/cartographing-kitties-plugin/plugins/kitty --no-enable
-hermes plugins enable kitty
-hermes plugins show kitty
+hermes plugins install Kakise/chatons-cartographes-plugin/plugins/chatons --no-enable
+hermes plugins enable chatons
+hermes plugins show chatons
 ```
 
-Start a new interactive Hermes session in the project. Run `/kitty:kitty-index`,
-verify the returned project path, then try `/kitty:kitty-status`. Hermes loads
-the skills and local MCP server together. A manual `mcp_servers.kitty` entry
+Start a new interactive Hermes session in the project. Run `/chatons:chatons-index`,
+verify the returned project path, then try `/chatons:chatons-status`. Hermes loads
+the skills and local MCP server together. A manual `mcp_servers.chatons` entry
 in your profile takes precedence. Remove duplicate registrations to use the
 packaged server.
 
-Kitty requests approval for MCP calls, including reads. Hermes can remember a
+Chatons Cartographes requests approval for MCP calls, including reads. Hermes can remember a
 grant for the session. An unattended call without a grant can fail. The
 five-minute tool timeout allows for an initial index of a large project.
 Workflows run inline and keep Claude-specific delegation disabled.
 
 ### Portable clients
 
-Load [plugins/kitty](./plugins/kitty) as an [Agent Plugins 1.0](https://agent-plugins.org/specification)
-directory. Clients discover the root [manifest](plugins/kitty/plugin.json),
-[stdio configuration](plugins/kitty/mcp.json) and `skills/`. If the server starts
+Load [plugins/chatons](./plugins/chatons) as an [Agent Plugins 1.0](https://agent-plugins.org/specification)
+directory. Clients discover the root [manifest](plugins/chatons/plugin.json),
+[stdio configuration](plugins/chatons/mcp.json) and `skills/`. If the server starts
 inside the plugin cache, run the index skill once per process to bind your
 workspace. See [workspace selection](docs/migrations/v3.md#select-the-workspace).
 
 ## Generated Plugin Assets
 
-Edit the YAML in `plugins/kitty/_source/` and regenerate the affected files.
+Edit the YAML in `plugins/chatons/_source/` and regenerate the affected files.
 Each generator supports `--check` for detecting drift.
 
 | Source | Script in `scripts/` | Output |
@@ -91,7 +92,7 @@ Each generator supports `--check` for detecting drift.
 | `agents/*.yaml` | `generate_agents.py` | Claude agents and roster |
 | `skills/*.yaml` | `generate_skills.py` | Installed skills and Codex invocation policies |
 | `manifests/plugin.yaml` | `generate_manifests.py` | Portable and host manifests, MCP launchers and both marketplaces |
-| Registered Python tools | `generate_tool_reference.py` | [Tool reference](plugins/kitty/skills/kitty/references/tool-reference) |
+| Registered Python tools | `generate_tool_reference.py` | [Tool reference](plugins/chatons/skills/chatons/references/tool-reference) |
 
 Run each script with `uv run python scripts/<script>`. Check the generated
 skills with `uv run python scripts/validate_skills.py`.
@@ -101,32 +102,32 @@ skills with `uv run python scripts/validate_skills.py`.
 If you only want the MCP server without the plugin framework:
 
 ```bash
-pip install "cartographing-kittens>=3,<4"
+pip install "chatons-cartographes>=4,<5"
 # or
-uvx --from "cartographing-kittens>=3,<4" cartographing-kittens
+uvx --from "chatons-cartographes>=4,<5" chatons-cartographes
 ```
 
-To also get the bundled utility CLIs (the same scripts the kitty utility
+To also get the bundled utility CLIs (the same scripts the chatons utility
 skills call into) on your `PATH`, install as a uv tool:
 
 ```bash
-uv tool install "cartographing-kittens>=3,<4"
+uv tool install "chatons-cartographes>=4,<5"
 ```
 
 The installed package provides these commands.
 
 | Command | Purpose |
 |---|---|
-| `cartographing-kittens` | Run the MCP server over stdio |
-| `kitty-graph` | Open the local graph viewer |
-| `kitty-validate-skills` | Lint SKILL.md frontmatter against the Claude Code spec |
-| `kitty-plan-status` | Inspect / mutate plan documents under `docs/plans/` |
-| `kitty-generate-agents` | Regenerate `agents/` from `_source/agents/*.yaml` |
-| `kitty-generate-skills` | Regenerate `skills/*/SKILL.md` from `_source/skills/*.yaml` |
-| `kitty-generate-manifests` | Regenerate plugin and MCP manifests |
-| `kitty-generate-tool-reference` | Regenerate the MCP tool reference docs |
+| `chatons-cartographes` | Run the MCP server over stdio |
+| `chatons-graph` | Open the local graph viewer |
+| `chatons-validate-skills` | Lint SKILL.md frontmatter against the Claude Code spec |
+| `chatons-plan-status` | Inspect / mutate plan documents under `docs/plans/` |
+| `chatons-generate-agents` | Regenerate `agents/` from `_source/agents/*.yaml` |
+| `chatons-generate-skills` | Regenerate `skills/*/SKILL.md` from `_source/skills/*.yaml` |
+| `chatons-generate-manifests` | Regenerate plugin and MCP manifests |
+| `chatons-generate-tool-reference` | Regenerate the MCP tool reference docs |
 
-The generators are project-internal (they assume the kitty `_source/`
+The generators are project-internal (they assume the chatons `_source/`
 layout); the validation and plan-status commands work on any project that
 follows the same conventions.
 
@@ -135,28 +136,28 @@ Then add to your MCP client config (`.mcp.json`):
 ```json
 {
   "mcpServers": {
-    "kitty": {
+    "chatons": {
       "command": "uvx",
-      "args": ["--from", "cartographing-kittens>=3,<4", "cartographing-kittens"],
+      "args": ["--from", "chatons-cartographes>=4,<5", "chatons-cartographes"],
       "env": {
-        "KITTY_PROJECT_ROOT": "/path/to/your/project"
+        "CHATONS_PROJECT_ROOT": "/path/to/your/project"
       }
     }
   }
 }
 ```
 
-To centralize graph storage outside the repo, add `KITTY_STORAGE_ROOT` to the same `env` block:
+To centralize graph storage outside the repo, add `CHATONS_STORAGE_ROOT` to the same `env` block:
 
 ```json
 {
   "mcpServers": {
-    "kitty": {
+    "chatons": {
       "command": "uvx",
-      "args": ["--from", "cartographing-kittens>=3,<4", "cartographing-kittens"],
+      "args": ["--from", "chatons-cartographes>=4,<5", "chatons-cartographes"],
       "env": {
-        "KITTY_PROJECT_ROOT": "/path/to/your/project",
-        "KITTY_STORAGE_ROOT": "/path/to/kitty-storage"
+        "CHATONS_PROJECT_ROOT": "/path/to/your/project",
+        "CHATONS_STORAGE_ROOT": "/path/to/chatons-storage"
       }
     }
   }
@@ -189,79 +190,79 @@ Notes:
 
 ## Skills
 
-Use the skill name after `/kitty:` in Claude Code or Hermes Agent, or `$kitty:` in Codex.
-For example, ask `$kitty:kitty-impact What calls calculate_tax?` Explicit
+Use the skill name after `/chatons:` in Claude Code or Hermes Agent, or `$chatons:` in Codex.
+For example, ask `$chatons:chatons-impact What calls calculate_tax?` Explicit
 entries require a direct request. Other skills can also trigger from a question.
 
 | Skill | When to use it |
 |---|---|
-| `kitty` | Choose a graph query or workflow |
-| `kitty-index` (explicit) | Bind a workspace, refresh the index or request a full rebuild |
-| `kitty-status` | Check coverage and recent memory counts without refreshing |
-| `kitty-explore` | Understand a file, module or symbol |
-| `kitty-impact` | Trace dependencies and callers before a refactor |
-| `kitty-annotate` (explicit) | Add summaries and tags for search |
-| `kitty-brainstorm` | Clarify requirements |
-| `kitty-plan` | Create or refine a plan and offer it for approval |
-| `kitty-plans` | View progress across plans or audit them |
-| `kitty-work` (explicit) | Execute an approved plan or resume one in progress |
-| `kitty-review` | Inspect a diff and check it against the plan |
-| `kitty-lfg` (explicit) | Plan, implement, test, review and apply safe fixes |
-| `kitty-validate-skills` | Check skill metadata, invocation policies and links |
-| `kitty-bump-version` (explicit) | Prepare a versioned release |
+| `chatons` | Choose a graph query or workflow |
+| `chatons-index` (explicit) | Bind a workspace, refresh the index or request a full rebuild |
+| `chatons-status` | Check coverage and recent memory counts without refreshing |
+| `chatons-explore` | Understand a file, module or symbol |
+| `chatons-impact` | Trace dependencies and callers before a refactor |
+| `chatons-annotate` (explicit) | Add summaries and tags for search |
+| `chatons-brainstorm` | Clarify requirements |
+| `chatons-plan` | Create or refine a plan and offer it for approval |
+| `chatons-plans` | View progress across plans or audit them |
+| `chatons-work` (explicit) | Execute an approved plan or resume one in progress |
+| `chatons-review` | Inspect a diff and check it against the plan |
+| `chatons-lfg` (explicit) | Plan, implement, test, review and apply safe fixes |
+| `chatons-validate-skills` | Check skill metadata, invocation policies and links |
+| `chatons-bump-version` (explicit) | Prepare a versioned release |
 
 ## How to Use the Framework
 
 ### Quick start — Explore a codebase
 
-Just ask a structural question. The `kitty` router skill picks the right approach:
+Just ask a structural question. The `chatons` router skill picks the right approach:
 
 ```
 You: What depends on the UserService class?
-→ Cartographing Kittens uses find_dependents to show all callers, importers, and subclasses
+→ Chatons Cartographes uses find_dependents to show all callers, importers, and subclasses
 
 You: How is the API module organized?
-→ Cartographing Kittens uses get_file_structure to show all definitions and relationships
+→ Chatons Cartographes uses get_file_structure to show all definitions and relationships
 
 You: Find all authentication-related code
-→ Cartographing Kittens uses search (after annotation) for semantic discovery
+→ Chatons Cartographes uses search (after annotation) for semantic discovery
 ```
 
 ### Build a feature — Full pipeline
 
 The examples below use Claude Code and Hermes Agent slash commands. In Codex, select the matching
-skill with `$`, for example `$kitty:kitty-plan Add rate limiting to the API`.
+skill with `$`, for example `$chatons:chatons-plan Add rate limiting to the API`.
 
 **Step 1: Brainstorm** (optional but recommended for ambiguous features)
 ```
-/kitty:kitty-brainstorm Add rate limiting to the API
+/chatons:chatons-brainstorm Add rate limiting to the API
 ```
 Builds structural context for the target area, then uses the framework research workflow to refine requirements. Produces a requirements document.
 
 **Step 2: Plan**
 ```
-/kitty:kitty-plan Add rate limiting to the API
+/chatons:chatons-plan Add rate limiting to the API
 ```
 Approve the plan when prompted. Use the returned path in the next step.
 
 **Step 3 — Work**
 
 ```
-/kitty:kitty-work docs/plans/your-plan.md
+/chatons:chatons-work docs/plans/your-plan.md
 ```
 
-Kitty verifies each unit, updates its state and checks the graph after edits.
+Chatons Cartographes verifies each unit, updates its state and checks the graph after edits.
 
 **Step 4 — Review**
 
 ```
-/kitty:kitty-review
+/chatons:chatons-review
 ```
 
 ### Full autonomous mode
 
 ```
-/kitty:kitty-lfg Add rate limiting to the API
+/chatons:chatons-lfg Add rate limiting to the API
 ```
 
 This runs approval, implementation, tests, report-only review and safe fixes.
@@ -271,46 +272,46 @@ Git changes stay local unless you authorize committing or publishing.
 
 1. **Index first** — Run `index_codebase` at the start of a conversation if you're unsure about graph freshness. Read-only status and plan lookups skip indexing.
 
-2. **Annotate for semantic search** — `search` works on node names by default. Run `kitty-annotate` to add summaries and tags for domain queries like "find auth code"; the workflow honors model-tier hints and can requeue low-quality annotations before the next pass.
+2. **Annotate for semantic search** — `search` works on node names by default. Run `chatons-annotate` to add summaries and tags for domain queries like "find auth code"; the workflow honors model-tier hints and can requeue low-quality annotations before the next pass.
 
-3. **Use impact analysis before changes** — Before modifying shared code, run `kitty-impact` or ask "what depends on X?" to understand the blast radius.
+3. **Use impact analysis before changes** — Before modifying shared code, run `chatons-impact` or ask "what depends on X?" to understand the blast radius.
 
 4. **Prefer the workflow contract over runtime assumptions** — delegation is useful when available, but skills must still work inline.
 
-5. **Review with structure** — `kitty-review` finds issues that text-based reviews miss: unupdated dependents, broken contracts, circular dependencies, test coverage gaps.
+5. **Review with structure** — `chatons-review` finds issues that text-based reviews miss: unupdated dependents, broken contracts, circular dependencies, test coverage gaps.
 
 ## Agents
 
-The files under [`plugins/kitty/agents`](./plugins/kitty/agents) are generated first-class
+The files under [`plugins/chatons/agents`](./plugins/chatons/agents) are generated first-class
 framework components. The runtime-neutral declaration lives in
-[`plugins/kitty/agents/manifest.json`](./plugins/kitty/agents/manifest.json).
+[`plugins/chatons/agents/manifest.json`](./plugins/chatons/agents/manifest.json).
 
 ### Research
 
-`librarian-kitten` examines a focused context bundle through one of four
+`chaton-libraire` examines a focused context bundle through one of four
 lenses covering architecture, recurring patterns, impact or call flow.
 
-### Review Agents (Expert Kittens)
+### Review Agents (Chatons Experts)
 
 Used by the framework for structural code review. Runtime-specific delegation is optional.
 
 | Agent | When | Purpose |
 |-------|------|---------|
-| `expert-kitten-correctness` | Always | Logic errors, edge cases, state bugs |
-| `expert-kitten-testing` | Always | Test coverage gaps via dependency graph |
-| `expert-kitten-impact` | 3+ files changed | Blast radius — unreviewed downstream effects |
-| `expert-kitten-structure` | New files created | Naming, architecture, import hygiene |
-| `expert-kitten-context` | Large context bundles | Check for excess or missing context |
+| `chaton-expert-correctness` | Always | Logic errors, edge cases, state bugs |
+| `chaton-expert-testing` | Always | Test coverage gaps via dependency graph |
+| `chaton-expert-impact` | 3+ files changed | Blast radius — unreviewed downstream effects |
+| `chaton-expert-structure` | New files created | Naming, architecture, import hygiene |
+| `chaton-expert-context` | Large context bundles | Check for excess or missing context |
 
-### Cartographing Kitten
+### Chaton Cartographe
 
 | Agent | Purpose |
 |-------|---------|
-| `cartographing-kitten` | Batch annotation specialist — processes nodes with summaries, tags, and roles |
+| `chaton-cartographe` | Batch annotation specialist — processes nodes with summaries, tags, and roles |
 
 ## MCP Tools
 
-Inspect [generated tool schemas](plugins/kitty/skills/kitty/references/tool-reference)
+Inspect [generated tool schemas](plugins/chatons/skills/chatons/references/tool-reference)
 for exact inputs, behavior hints and response fields. Check `isError` before
 using a result. Empty search results and missing symbols are normal responses.
 
@@ -336,7 +337,7 @@ Guided workflows that MCP clients can invoke directly:
 
 ## How It Works
 
-Cartographing Kittens builds a knowledge graph in three phases:
+Chatons Cartographes builds a knowledge graph in three phases:
 
 **Phase 1 — Parse.** Each source file is parsed with tree-sitter. The extractor walks the AST and emits `Definition`, `Import`, and `CallSite` objects.
 
@@ -350,13 +351,13 @@ Cartographing Kittens builds a knowledge graph in three phases:
 - **Edge kinds**: `imports`, `calls`, `inherits`, `contains`, `depends_on`
 - **Node kinds**: `module`, `class`, `function`, `method`, `variable`
 - By default the graph is stored at `.pawprints/graph.db` in the project root
-- If `KITTY_STORAGE_ROOT` is set, the graph and memory exports live in a per-project directory under that storage root
+- If `CHATONS_STORAGE_ROOT` is set, the graph and memory exports live in a per-project directory under that storage root
 
 ## Development
 
 ```bash
-git clone https://github.com/Kakise/cartographing-kitties-plugin.git
-cd cartographing-kitties-plugin
+git clone https://github.com/Kakise/chatons-cartographes-plugin.git
+cd chatons-cartographes-plugin
 uv sync
 ```
 

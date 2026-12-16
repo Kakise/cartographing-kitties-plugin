@@ -30,7 +30,7 @@ const calls = []
 function reviewReturn(dim) {
   return {
     status: 'ok',
-    agent: `expert-kitten-${dim}`,
+    agent: `chaton-expert-${dim}`,
     role: 'review',
     summary: `stub ${dim} review`,
     confidence: 0.9,

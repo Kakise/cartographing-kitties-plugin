@@ -12,7 +12,7 @@ The :class:`Embedder` is a thin wrapper around
   nothing;
 * a deterministic cache directory under ``<data_dir>/models/`` so subsequent
   runs hit local files;
-* a ``KITTY_EMBED_MODEL_PATH`` escape hatch for firewalled environments where
+* a ``CHATONS_EMBED_MODEL_PATH`` escape hatch for firewalled environments where
   the Hugging Face hub is unreachable.
 
 Encode failures bubble up as :class:`EmbeddingError`.  Callers (annotator,
@@ -35,7 +35,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "minishlab/potion-base-8M"
 EMBEDDING_DIM = 256
-_MODEL_PATH_ENV = "KITTY_EMBED_MODEL_PATH"
+_MODEL_PATH_ENV = "CHATONS_EMBED_MODEL_PATH"
+# Predates the Chatons Cartographes rebrand; still honoured.
+_LEGACY_MODEL_PATH_ENV = "KITTY_EMBED_MODEL_PATH"
 
 
 class EmbeddingError(RuntimeError):
@@ -75,7 +77,7 @@ class Embedder:
         """
         with cls._lock:
             if cls._instance is None:
-                env_path = os.environ.get(_MODEL_PATH_ENV)
+                env_path = os.environ.get(_MODEL_PATH_ENV) or os.environ.get(_LEGACY_MODEL_PATH_ENV)
                 model_path: str | os.PathLike[str] = env_path or DEFAULT_MODEL
                 cls._instance = cls(model_path, cache_dir=cache_dir)
             return cls._instance

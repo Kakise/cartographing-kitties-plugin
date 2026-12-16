@@ -15,18 +15,18 @@ from jinja2 import Environment, FileSystemLoader
 def _repo_root() -> Path:
     candidates = [Path.cwd(), Path(__file__).resolve().parents[1]]
     for candidate in candidates:
-        if (candidate / "plugins" / "kitty").exists() and (candidate / "pyproject.toml").exists():
+        if (candidate / "plugins" / "chatons").exists() and (candidate / "pyproject.toml").exists():
             return candidate
     return Path(__file__).resolve().parents[1]
 
 
 REPO_ROOT = _repo_root()
-PLUGIN_ROOT = REPO_ROOT / "plugins" / "kitty"
+PLUGIN_ROOT = REPO_ROOT / "plugins" / "chatons"
 SOURCE_DIR = PLUGIN_ROOT / "_source" / "agents"
 TEMPLATE_DIR = PLUGIN_ROOT / "_source" / "templates"
 CLAUDE_AGENT_DIR = PLUGIN_ROOT / "agents"
 MANIFEST_PATH = CLAUDE_AGENT_DIR / "manifest.json"
-SUBGRAPH_CONTEXT_POINTER = "../skills/kitty/references/bundle-format.md"
+SUBGRAPH_CONTEXT_POINTER = "../skills/chatons/references/bundle-format.md"
 # Valid color values per https://code.claude.com/docs/en/sub-agents — `color` accepts
 # red, blue, green, yellow, purple, orange, pink, or cyan. Other values fall back to the
 # default in Claude Code's UI.

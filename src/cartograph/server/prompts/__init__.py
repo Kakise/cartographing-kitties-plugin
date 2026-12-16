@@ -1,1 +1,1 @@
-"""Cartographing Kittens MCP server prompts."""
+"""Chatons Cartographes MCP server prompts."""

@@ -1,4 +1,4 @@
-# Cartographing Kittens database files
+# Chatons Cartographes database files
 .pawprints/
 .cartograph/
 
@@ -36,4 +36,4 @@ Thumbs.db
 .uv/
 
 # Local model-evaluation reports
-plugins/kitty/evals/results/
+plugins/chatons/evals/results/

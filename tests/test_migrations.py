@@ -152,7 +152,7 @@ class TestVecExtension:
 
     def test_create_connection_creates_nodes_vec_when_vec_loads(self, tmp_path: Path):
         """When sqlite_vec is importable and loadable, the connection factory
-        must load it, set ``_kitty_vec_available=True``, and create the
+        must load it, set ``_chatons_vec_available=True``, and create the
         ``nodes_vec`` virtual table via migration 0006.
         """
         sqlite_vec = pytest.importorskip("sqlite_vec")  # noqa: F841
@@ -172,7 +172,7 @@ class TestVecExtension:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
         """Simulate sqlite_vec.load failing.  The connection must still be
-        usable, ``_kitty_vec_available`` must be False, and ``nodes_vec``
+        usable, ``_chatons_vec_available`` must be False, and ``nodes_vec``
         must not exist (migration 0006 was skipped).
         """
         import sqlite_vec

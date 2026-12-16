@@ -34,7 +34,13 @@ def resolve_project_root(project_root: str | Path | None = None) -> Path:
     if project_root is not None:
         return Path(project_root).resolve()
 
-    for name in ("KITTY_PROJECT_ROOT", "CARTOGRAPH_PROJECT_ROOT", "CLAUDE_PROJECT_DIR"):
+    # ``CHATONS_*`` is canonical; ``KITTY_*`` and ``CARTOGRAPH_*`` predate the rebrand and stay honoured.
+    for name in (
+        "CHATONS_PROJECT_ROOT",
+        "KITTY_PROJECT_ROOT",
+        "CARTOGRAPH_PROJECT_ROOT",
+        "CLAUDE_PROJECT_DIR",
+    ):
         raw = os.environ.get(name)
         if raw and raw.strip() and "${" not in raw:
             return Path(raw).resolve()
@@ -43,11 +49,11 @@ def resolve_project_root(project_root: str | Path | None = None) -> Path:
 
 def is_plugin_directory(path: Path) -> bool:
     """A portable stdio host may launch in the plugin cache instead of a workspace."""
-    plugin = os.environ.get("KITTY_PLUGIN_ROOT")
+    plugin = os.environ.get("CHATONS_PLUGIN_ROOT") or os.environ.get("KITTY_PLUGIN_ROOT")
     if plugin and "${" not in plugin and path == Path(plugin).resolve():
         return True
     # Older clients may select the compatibility manifest without passing a root.
-    return (path / ".codex-plugin/plugin.json").is_file() and (path / "skills/kitty").is_dir()
+    return (path / ".codex-plugin/plugin.json").is_file() and (path / "skills/chatons").is_dir()
 
 
 def resolve_storage_root(storage_root: str | Path | None = None) -> Path | None:
@@ -55,7 +61,11 @@ def resolve_storage_root(storage_root: str | Path | None = None) -> Path | None:
     if storage_root is not None:
         return Path(storage_root).resolve()
 
-    raw = os.environ.get("KITTY_STORAGE_ROOT") or os.environ.get("CARTOGRAPH_STORAGE_ROOT")
+    raw = (
+        os.environ.get("CHATONS_STORAGE_ROOT")
+        or os.environ.get("KITTY_STORAGE_ROOT")
+        or os.environ.get("CARTOGRAPH_STORAGE_ROOT")
+    )
     if raw is None:
         return None
     return Path(raw).resolve()

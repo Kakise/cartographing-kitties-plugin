@@ -1,14 +1,14 @@
 {
-  "name": "cartographing-kittens",
+  "name": "chatons-cartographes",
   "interface": {
-    "displayName": "Cartographing Kittens"
+    "displayName": "Chatons Cartographes"
   },
   "plugins": [
     {
-      "name": "kitty",
+      "name": "chatons",
       "source": {
         "source": "local",
-        "path": "./plugins/kitty"
+        "path": "./plugins/chatons"
       },
       "policy": {
         "installation": "AVAILABLE",

@@ -22,7 +22,7 @@ from cartograph.telemetry import (
 
 def _example_record(**overrides: object) -> dict[str, object]:
     base = build_record(
-        skill="kitty:plan",
+        skill="chatons:plan",
         duration_ms=1234,
         tool_calls=10,
         tokens_in=2048,
@@ -50,7 +50,7 @@ def test_append_record_writes_jsonl(tmp_path: Path) -> None:
     lines = live.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1
     decoded = json.loads(lines[0])
-    assert decoded["skill"] == "kitty:plan"
+    assert decoded["skill"] == "chatons:plan"
     assert decoded["run_id"] == "run-xyz"
 
 

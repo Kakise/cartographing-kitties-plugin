@@ -10,13 +10,13 @@ from jsonschema import validate
 
 from cartograph.server.main import mcp
 
-PLUGIN = Path(__file__).resolve().parents[1] / "plugins/kitty"
+PLUGIN = Path(__file__).resolve().parents[1] / "plugins/chatons"
 EVALS = PLUGIN / "evals"
 
 
 def test_mock_outputs_match_registered_tools() -> None:
     tools = {tool.name: tool for tool in asyncio.run(mcp.list_tools())}
-    mocks = {p.stem: p for p in (EVALS / "mocks/kitty").glob("*.md")}
+    mocks = {p.stem: p for p in (EVALS / "mocks/chatons").glob("*.md")}
     assert mocks
     for name, mock in mocks.items():
         data = json.loads(mock.read_text())
@@ -40,8 +40,8 @@ def test_behavior_cases_use_installed_skill_names_and_mocked_tools() -> None:
                 if step["tool"] == "Skill":
                     assert (PLUGIN / "skills" / step["input_match"] / "SKILL.md").is_file()
                 else:
-                    name = step["tool"].removeprefix("mcp__plugin_kitty_kitty__")
-                    assert (EVALS / "mocks/kitty" / f"{name}.md").is_file()
+                    name = step["tool"].removeprefix("mcp__plugin_chatons_chatons__")
+                    assert (EVALS / "mocks/chatons" / f"{name}.md").is_file()
 
 
 def _accepts_answer(case_name: str, answer: str) -> bool:

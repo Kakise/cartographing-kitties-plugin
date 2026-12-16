@@ -3,7 +3,7 @@
 from importlib.metadata import PackageNotFoundError, version
 
 try:
-    __version__ = version("cartographing-kittens")
+    __version__ = version("chatons-cartographes")
 except PackageNotFoundError:
     __version__ = "0.0.0-dev"
 
@@ -12,8 +12,8 @@ def main() -> None:
     """CLI entry point.
 
     With no arguments, starts the MCP server over stdio (the default the plugin
-    invokes via ``uvx cartographing-kittens``). The ``plan`` subcommand
-    (``cartographing-kittens plan <report|audit|set-unit|set-status> ...``)
+    invokes via ``uvx chatons-cartographes``). The ``plan`` subcommand
+    (``chatons-cartographes plan <report|audit|set-unit|set-status> ...``)
     delegates to the shipped plan-state CLI so end users get plan tooling
     without a separate script.
     """
@@ -30,13 +30,13 @@ def main() -> None:
 
 
 def serve() -> None:
-    """CLI entry point — starts the web graph explorer (kitty-graph command)."""
+    """CLI entry point — starts the web graph explorer (chatons-graph command)."""
     import argparse
     import sys
 
     parser = argparse.ArgumentParser(
-        prog="kitty-graph",
-        description="Interactive web explorer for the Cartographing Kittens code graph",
+        prog="chatons-graph",
+        description="Interactive web explorer for the Chatons Cartographes code graph",
     )
     parser.add_argument(
         "--port",
@@ -65,7 +65,7 @@ def serve() -> None:
     if not paths.db_path.exists():
         print(
             f"No graph database found at {paths.db_path}\n"
-            "Run 'uvx cartographing-kittens' as an MCP server first to index your codebase.",
+            "Run 'uvx chatons-cartographes' as an MCP server first to index your codebase.",
             file=sys.stderr,
         )
         sys.exit(1)

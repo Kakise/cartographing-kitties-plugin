@@ -1,4 +1,4 @@
-# Cartographing Kittens
+# Chatons Cartographes
 
 AST-powered codebase intelligence framework for AI coding agents.
 
@@ -22,7 +22,7 @@ AST-powered codebase intelligence framework for AI coding agents.
 - Edge kinds: `imports`, `calls`, `inherits`, `contains`, `depends_on`
 - Node kinds: `module`, `class`, `function`, `method`, `variable`
 - Graph stored at `.pawprints/graph.db` in project root by default
-- Set `KITTY_STORAGE_ROOT` to place per-project graph data under a centralized storage directory
+- Set `CHATONS_STORAGE_ROOT` to place per-project graph data under a centralized storage directory
 - Indexing is incremental by default — only changed files are re-parsed
 - `query_node`, `search`, `rank_nodes`, `get_context_summary`, and `get_file_structure`
   responses include a `centrality` field — a weighted-PageRank score in `[0, 1]` reflecting
@@ -30,28 +30,28 @@ AST-powered codebase intelligence framework for AI coding agents.
   graph changes.
 - Plans under `docs/plans/` carry machine-readable state (frontmatter `status` + per-unit
   `**State:**` lines). See `docs/architecture/plan-state-conventions.md`. The
-  `/kitty:kitty-plans` slash command (or `uv run python scripts/plan_status.py report`) renders the
+  `/chatons:chatons-plans` slash command (or `uv run python scripts/plan_status.py report`) renders the
   cross-plan dashboard; `audit` runs in pre-commit.
 - Skills ask the user via Claude Code's `AskUserQuestion` tool whenever 2-4
   enumerable options exist (handoff menus, triage decisions, clarifying
-  questions). Pipeline modes (`kitty:lfg`, `mode:autofix`, `mode:report-only`,
+  questions). Pipeline modes (`chatons:lfg`, `mode:autofix`, `mode:report-only`,
   autonomous loops) skip prompts and pick the recommended option silently. See
-  `plugins/kitty/skills/kitty/references/ask-user-protocol.md` for the full
+  `plugins/chatons/skills/chatons/references/ask-user-protocol.md` for the full
   contract and worked examples.
 
 ## Plugin authoring
 
-Keep the native and portable distributions in `plugins/kitty/` aligned.
-The release targets Agent Plugins 1.0, Claude Code, Codex and Hermes Agent. The marketplace
-IDs remain `cartographing-kitties` for Claude and `cartographing-kittens` for Codex.
+Keep the native and portable distributions in `plugins/chatons/` aligned.
+The release targets Agent Plugins 1.0, Claude Code, Codex and Hermes Agent. Both marketplace
+IDs are `chatons-cartographes` (renamed in 4.0.0, see `docs/migrations/chatons-cartographes.md`).
 
-- Edit `plugins/kitty/_source/skills/*.yaml` and run `uv run python scripts/generate_skills.py`.
+- Edit `plugins/chatons/_source/skills/*.yaml` and run `uv run python scripts/generate_skills.py`.
   Each skill name must match its directory, with 1–64 lowercase letters or digits
   and single internal hyphens. Keep descriptions short and put runtime requirements
   in `compatibility`. Use relative links and keep bodies under 500 lines. Run
   `uv run python scripts/validate_skills.py`.
-- Use `/kitty:kitty-plan` in Claude Code and Hermes Agent or `$kitty:kitty-plan` in Codex.
-  Hermes reads shared references via `skill_view` scoped to `kitty:kitty`.
+- Use `/chatons:chatons-plan` in Claude Code and Hermes Agent or `$chatons:chatons-plan` in Codex.
+  Hermes reads shared references via `skill_view` scoped to `chatons:chatons`.
   Keep its server policy in the portable manifest extension.
   Pair explicit invocation with Codex's `allow_implicit_invocation: false`. Use
   `allowed-tools` only for intentional preapprovals. The main conversation runs
@@ -68,23 +68,23 @@ IDs remain `cartographing-kitties` for Claude and `cartographing-kittens` for Co
 ## Workflow Pipeline
 
 ```
-kitty:brainstorm → kitty:plan → kitty:work → kitty:review
+chatons:brainstorm → chatons:plan → chatons:work → chatons:review
 ```
 
-Or use `kitty:lfg` for full autonomous execution (plan → work → review).
+Or use `chatons:lfg` for full autonomous execution (plan → work → review).
 
 ### When to use each skill
 
 | Situation | Skill |
 |-----------|-------|
-| Exploring code structure | `kitty:explore` |
-| Understanding change impact | `kitty:impact` |
-| Enabling semantic search | `kitty:annotate` |
-| Gathering requirements for a feature | `kitty:brainstorm` |
-| Planning implementation | `kitty:plan` |
-| Building features | `kitty:work` |
-| Reviewing code changes | `kitty:review` |
-| Full autonomous pipeline | `kitty:lfg` |
+| Exploring code structure | `chatons:explore` |
+| Understanding change impact | `chatons:impact` |
+| Enabling semantic search | `chatons:annotate` |
+| Gathering requirements for a feature | `chatons:brainstorm` |
+| Planning implementation | `chatons:plan` |
+| Building features | `chatons:work` |
+| Reviewing code changes | `chatons:review` |
+| Full autonomous pipeline | `chatons:lfg` |
 
 ### Utility skills (reusable across projects)
 
@@ -93,8 +93,8 @@ project that follows the same conventions, not just on this repo.
 
 | Situation | Skill | Backing entry point |
 |-----------|-------|---------------------|
-| Cut a SemVer release for a VCS-versioned project | `kitty:bump-version` | (procedure only — no script needed) |
-| Validate SKILL.md frontmatter against the Claude Code spec | `kitty:validate-skills` | `kitty-validate-skills` |
+| Cut a SemVer release for a VCS-versioned project | `chatons:bump-version` | (procedure only — no script needed) |
+| Validate SKILL.md frontmatter against the Claude Code spec | `chatons:validate-skills` | `chatons-validate-skills` |
 
 ## MCP Tool Surface
 
@@ -120,44 +120,44 @@ Plan-state ships in the package (`cartograph.planning`) and is exposed as MCP to
 | `plan_set_status` | Set the plan's status. Use `ready` for approval and `in_progress` for resume. |
 | `plan_audit` | Validate a plan against the plan-state conventions. |
 
-The `kitty` conductor owns the run journal at `.pawprints/runs/<run-id>/` (`bundle.md`,
+The `chatons` conductor owns the run journal at `.pawprints/runs/<run-id>/` (`bundle.md`,
 `args.json`, journal) and treats any non-success `plan_*` result as a hard failure.
 
 ### Workflow Contract
 
-The `kitty` conductor is the **sole MCP client**: it fetches graph context, writes one
+The `chatons` conductor is the **sole MCP client**: it fetches graph context, writes one
 Context Bundle, and dispatches an MCP-free agent fan-out per run boundary. Framework
-subagents are discovered from `plugins/kitty/agents/` and never call MCP themselves.
+subagents are discovered from `plugins/chatons/agents/` and never call MCP themselves.
 
 Canonical reference: `docs/architecture/orchestration-model.md`.
 Repository boundary reference: `docs/architecture/repo-boundaries.md`.
 
-The consolidated `librarian-kitten` runs under one lens per dispatch
+The consolidated `chaton-libraire` runs under one lens per dispatch
 (`architecture`/`pattern`/`flow`/`impact`); the conductor dispatches as follows:
 
-**kitty:brainstorm** — `librarian-kitten` lenses: architecture, pattern.
+**chatons:brainstorm** — `chaton-libraire` lenses: architecture, pattern.
 
-**kitty:plan** — `librarian-kitten` lenses: architecture, pattern, flow, impact.
+**chatons:plan** — `chaton-libraire` lenses: architecture, pattern, flow, impact.
 
-**kitty:work** — per-unit fan-out: implement → two-gate self-review. The post-write
+**chatons:work** — per-unit fan-out: implement → two-gate self-review. The post-write
 re-index / `graph_diff` / `validate_graph`, plan-state update, and any authorized commit are main-loop
 run boundaries, not in the dispatched script.
 
-**kitty:review** — always-on `expert-kitten-correctness` + `expert-kitten-testing`;
-conditional `expert-kitten-impact` (3+ files / public API), `expert-kitten-structure`
-(new files / module boundary), `expert-kitten-context` (Context Bundle ≥10k tokens).
+**chatons:review** — always-on `chaton-expert-correctness` + `chaton-expert-testing`;
+conditional `chaton-expert-impact` (3+ files / public API), `chaton-expert-structure`
+(new files / module boundary), `chaton-expert-context` (Context Bundle ≥10k tokens).
 
 ## Agent Output Contracts
 
-Use the [shared output envelope](plugins/kitty/skills/kitty/references/agent-output-contract.md).
+Use the [shared output envelope](plugins/chatons/skills/chatons/references/agent-output-contract.md).
 Check `status`, `agent` and `role` before using `findings_or_observations`.
 Keep the source references and summary. A failed or malformed review needs
 resolution before reporting that the review passed.
 
-## Cartographing Kittens-First Principle
+## Chatons Cartographes-First Principle
 
-The main-loop orchestrator (the `kitty` conductor) is the **sole MCP client** — it uses
-Cartographing Kittens MCP tools as the primary codebase intelligence and distills the results
+The main-loop orchestrator (the `chatons` conductor) is the **sole MCP client** — it uses
+Chatons Cartographes MCP tools as the primary codebase intelligence and distills the results
 into a Context Bundle for MCP-free agents. The orchestrator and skills use:
 
 | Need | Tool | NOT |
@@ -224,7 +224,10 @@ To cut a release:
 4. Create a GitHub release from the tag — that triggers
    `.github/workflows/publish.yml`, which runs the test matrix, builds the
    wheel with the resolved version, and publishes to PyPI via OIDC trusted
-   publishing.
+   publishing. The first 4.x publish needs the `chatons-cartographes` PyPI
+   project with a pending trusted publisher for this repository and
+   `publish.yml`; publishers do not follow the rename from
+   `cartographing-kittens`.
 
 Between tags, builds report a development version (e.g.
 `1.1.1.post9.dev0+g257883c`), which is expected.

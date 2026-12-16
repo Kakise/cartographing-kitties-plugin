@@ -159,7 +159,7 @@ def test_registered_tools_stay_on_the_event_loop_thread() -> None:
 
 
 def test_discovery_describes_behavior_and_is_stable() -> None:
-    assert mcp.title == "Cartographing Kittens"
+    assert mcp.title == "Chatons Cartographes"
     assert mcp.website_url and mcp.website_url.startswith("https://")
     assert mcp.instructions and "index_codebase" in mcp.instructions
     assert "find_dependents" in mcp.instructions
@@ -214,7 +214,7 @@ def test_sdk_plan_validation_errors_carry_structured_details(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("KITTY_PROJECT_ROOT", str(tmp_path))
+    monkeypatch.setenv("CHATONS_PROJECT_ROOT", str(tmp_path))
     path = "docs/plans/2026-12-15-001-test-contract-plan.md"
 
     async def exercise() -> None:

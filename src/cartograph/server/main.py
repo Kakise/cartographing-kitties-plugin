@@ -1,4 +1,4 @@
-"""Cartographing Kittens MCP server entry point."""
+"""Chatons Cartographes MCP server entry point."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def bind_project(project_root: str | None) -> ServerContext:
     if context is not None:
         if project_root is not None and Path(project_root).resolve() != context.root:
             raise ValueError(
-                "Kitty is bound to another workspace. Start a new server for this project."
+                "Chatons Cartographes is bound to another workspace. Start a new server for this project."
             )
         return context
     if not is_plugin_directory(resolve_project_root()):
@@ -136,7 +136,7 @@ async def lifespan(_server: MCPServer):
         clear_context()
 
 
-class KittyServer(MCPServer[None]):
+class ChatonsServer(MCPServer[None]):
     """Keep the original payload in both text and structured MCP results."""
 
     async def call_tool(
@@ -181,11 +181,11 @@ SET_STATE = ToolAnnotations(
 )
 
 
-mcp = KittyServer(
-    "kitty",
-    title="Cartographing Kittens",
+mcp = ChatonsServer(
+    "chatons",
+    title="Chatons Cartographes",
     description="Local code graph for symbol lookup, dependency analysis and project planning.",
-    website_url="https://github.com/Kakise/cartographing-kitties-plugin",
+    website_url="https://github.com/Kakise/chatons-cartographes-plugin",
     version=__version__,
     lifespan=lifespan,
     instructions=(

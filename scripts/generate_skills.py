@@ -12,13 +12,13 @@ import yaml
 def _repo_root() -> Path:
     candidates = [Path.cwd(), Path(__file__).resolve().parents[1]]
     for candidate in candidates:
-        if (candidate / "plugins" / "kitty").exists() and (candidate / "pyproject.toml").exists():
+        if (candidate / "plugins" / "chatons").exists() and (candidate / "pyproject.toml").exists():
             return candidate
     return Path(__file__).resolve().parents[1]
 
 
 REPO_ROOT = _repo_root()
-PLUGIN_ROOT = REPO_ROOT / "plugins" / "kitty"
+PLUGIN_ROOT = REPO_ROOT / "plugins" / "chatons"
 SOURCE_DIR = PLUGIN_ROOT / "_source" / "skills"
 SKILLS_ROOT = PLUGIN_ROOT / "skills"
 
@@ -111,13 +111,15 @@ def _hermes_guidance(frontmatter: dict[str, Any]) -> str:
     lines: list[str] = []
     if frontmatter.get("disable-model-invocation"):
         request = "Run only on explicit user request"
-        if frontmatter["name"] == "kitty-work":
-            request += " or as part of a user-requested `kitty-lfg` run"
+        if frontmatter["name"] == "chatons-work":
+            request += " or as part of a user-requested `chatons-lfg` run"
         lines.append(request + ".")
     if frontmatter.get("argument-hint"):
         lines.append("Use the user's input for unexpanded arguments.")
-    if "Cartographing Kittens MCP" in frontmatter.get("compatibility", ""):
-        lines.append('Read `skill_view(name="kitty:kitty", file_path="references/workspace.md")`.')
+    if "Chatons Cartographes MCP" in frontmatter.get("compatibility", ""):
+        lines.append(
+            'Read `skill_view(name="chatons:chatons", file_path="references/workspace.md")`.'
+        )
     return "> **Hermes Agent** " + "\n> ".join(lines) + "\n\n" if lines else ""
 
 

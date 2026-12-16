@@ -16,7 +16,7 @@ def test_workspace_workflow_over_stdio(tmp_path: Path, mode: str) -> None:
     cache = tmp_path / "plugin"
     cache.mkdir()
     portable = mode == "auto"
-    env = {"KITTY_PLUGIN_ROOT": str(cache)} if portable else {"CLAUDE_PROJECT_DIR": str(project)}
+    env = {"CHATONS_PLUGIN_ROOT": str(cache)} if portable else {"CLAUDE_PROJECT_DIR": str(project)}
     transport = StdioServerParameters(
         command=sys.executable,
         args=["-c", "from cartograph import main; main()"],
@@ -86,8 +86,8 @@ def test_portable_binding_preserves_legacy_workspace(
     cache = tmp_path / "cache"
     cache.mkdir()
     monkeypatch.chdir(cache)
-    monkeypatch.setenv("KITTY_PLUGIN_ROOT", str(cache))
-    monkeypatch.setenv("KITTY_PROJECT_ROOT", str(cache))
+    monkeypatch.setenv("CHATONS_PLUGIN_ROOT", str(cache))
+    monkeypatch.setenv("CHATONS_PROJECT_ROOT", str(cache))
     project = tmp_path / "consumer"
     legacy = project / ".cartograph"
     legacy.mkdir(parents=True)

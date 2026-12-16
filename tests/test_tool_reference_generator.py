@@ -8,7 +8,7 @@ from pathlib import Path
 from cartograph.server.tools import analysis
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-REFERENCE_DIR = REPO_ROOT / "plugins" / "kitty" / "skills" / "kitty" / "references"
+REFERENCE_DIR = REPO_ROOT / "plugins" / "chatons" / "skills" / "chatons" / "references"
 
 
 def test_tool_reference_generator_check_is_clean() -> None:

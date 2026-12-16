@@ -13,13 +13,13 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 def _repo_root() -> Path:
     candidates = [Path.cwd(), Path(__file__).resolve().parents[1]]
     for candidate in candidates:
-        if (candidate / "plugins" / "kitty").exists() and (candidate / "pyproject.toml").exists():
+        if (candidate / "plugins" / "chatons").exists() and (candidate / "pyproject.toml").exists():
             return candidate
     return Path(__file__).resolve().parents[1]
 
 
 REPO_ROOT = _repo_root()
-PLUGIN_ROOT = REPO_ROOT / "plugins" / "kitty"
+PLUGIN_ROOT = REPO_ROOT / "plugins" / "chatons"
 SOURCE_PATH = PLUGIN_ROOT / "_source" / "manifests" / "plugin.yaml"
 TEMPLATE_DIR = PLUGIN_ROOT / "_source" / "templates"
 

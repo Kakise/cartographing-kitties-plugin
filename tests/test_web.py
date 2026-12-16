@@ -113,7 +113,7 @@ class TestFrontend:
     def test_serves_html(self, server_url: str):
         status, data = get(server_url, "/")
         assert status == 200
-        assert "Cartographing Kittens" in data["_html"]
+        assert "Chatons Cartographes" in data["_html"]
 
 
 class TestApiStats:
@@ -312,7 +312,7 @@ class TestServeEntrypoint:
                 "-c",
                 (
                     "import sys, cartograph; "
-                    f"sys.argv=['kitty-graph', '--project-root', {str(project_root)!r}, '--storage-root', {str(storage_root)!r}]; "
+                    f"sys.argv=['chatons-graph', '--project-root', {str(project_root)!r}, '--storage-root', {str(storage_root)!r}]; "
                     "cartograph.serve()"
                 ),
             ],

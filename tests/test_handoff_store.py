@@ -41,16 +41,16 @@ def test_stage_returns_unique_run_ids(store: GraphStore) -> None:
 
 
 def test_get_handoff_round_trip(store: GraphStore) -> None:
-    payload = _payload("librarian-kitten-researcher")
+    payload = _payload("chaton-libraire-researcher")
     run_id = stage_handoff(
-        store, "session-7", "librarian-kitten-researcher", "research", payload, now=1_000_000
+        store, "session-7", "chaton-libraire-researcher", "research", payload, now=1_000_000
     )
     record = get_handoff(store, run_id, now=1_000_001)
 
     assert record is not None
     assert record.run_id == run_id
     assert record.session_id == "session-7"
-    assert record.agent_name == "librarian-kitten-researcher"
+    assert record.agent_name == "chaton-libraire-researcher"
     assert record.role == "research"
     assert record.payload == payload
     assert record.expires_at == 1_000_000 + DEFAULT_HANDOFF_TTL_SECONDS
@@ -62,7 +62,7 @@ def test_get_handoff_returns_none_for_unknown_run_id(store: GraphStore) -> None:
 
 def test_expired_records_are_treated_as_missing(store: GraphStore) -> None:
     run_id = stage_handoff(
-        store, "session-x", "expert-kitten-correctness", "review", _payload(), now=100
+        store, "session-x", "chaton-expert-correctness", "review", _payload(), now=100
     )
     # Default TTL is 24h; query well past that.
     later = 100 + DEFAULT_HANDOFF_TTL_SECONDS + 10
@@ -73,7 +73,7 @@ def test_long_running_ttl_keeps_records_for_a_week(store: GraphStore) -> None:
     run_id = stage_handoff(
         store,
         "session-long",
-        "librarian-kitten-impact",
+        "chaton-libraire-impact",
         "research",
         _payload(),
         ttl_seconds=LONG_RUNNING_HANDOFF_TTL_SECONDS,

@@ -135,19 +135,19 @@ jobs:
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
         run: |
           npx --yes @anthropic-ai/claude-code@2.1.345 plugin validate . --strict
-          npx --yes @anthropic-ai/claude-code@2.1.345 plugin validate ./plugins/kitty --strict --profile directory
+          npx --yes @anthropic-ai/claude-code@2.1.345 plugin validate ./plugins/chatons --strict --profile directory
 
       - name: Check Codex discovery in an empty profile
         env:
-          CODEX_HOME: ${{ runner.temp }}/codex-kitty
+          CODEX_HOME: ${{ runner.temp }}/codex-chatons
         run: |
           mkdir -p "$CODEX_HOME"
           codex_cli() { npx --yes @openai/codex@0.167.0 "$@"; }
           codex_cli plugin marketplace add . --json
-          codex_cli plugin add kitty@cartographing-kittens --json \
-            | jq -e --arg version "$(jq -r .version plugins/kitty/plugin.json)" '.version == $version'
+          codex_cli plugin add chatons@chatons-cartographes --json \
+            | jq -e --arg version "$(jq -r .version plugins/chatons/plugin.json)" '.version == $version'
           codex_cli mcp list --json \
-            | jq -e 'length == 1 and .[0].name == "kitty" and .[0].transport.command == "uvx"'
+            | jq -e 'length == 1 and .[0].name == "chatons" and .[0].transport.command == "uvx"'
 
       - name: Check out the Hermes Agent v1.0.4 portable loader
         uses: actions/checkout@v6
@@ -177,7 +177,7 @@ jobs:
 
       - name: Verify the portable package with Hermes Agent
         env:
-          HERMES_HOME: ${{ runner.temp }}/hermes-kitty
+          HERMES_HOME: ${{ runner.temp }}/hermes-chatons
           PYTHONPATH: ${{ github.workspace }}/.pawprints/hermes-agent
         run: |
           uv run --isolated --no-project --python 3.14 \

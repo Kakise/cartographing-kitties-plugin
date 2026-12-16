@@ -12,15 +12,15 @@ from jinja2 import Environment, FileSystemLoader
 def _repo_root() -> Path:
     candidates = [Path.cwd(), Path(__file__).resolve().parents[1]]
     for candidate in candidates:
-        if (candidate / "plugins" / "kitty").exists() and (candidate / "pyproject.toml").exists():
+        if (candidate / "plugins" / "chatons").exists() and (candidate / "pyproject.toml").exists():
             return candidate
     return Path(__file__).resolve().parents[1]
 
 
 REPO_ROOT = _repo_root()
-PLUGIN_ROOT = REPO_ROOT / "plugins" / "kitty"
+PLUGIN_ROOT = REPO_ROOT / "plugins" / "chatons"
 TEMPLATE_DIR = PLUGIN_ROOT / "_source" / "templates"
-REFERENCE_DIR = PLUGIN_ROOT / "skills" / "kitty" / "references" / "tool-reference"
+REFERENCE_DIR = PLUGIN_ROOT / "skills" / "chatons" / "references" / "tool-reference"
 FAMILY_ORDER = ["index", "query", "analysis", "annotate", "memory", "plan", "reactive"]
 
 

@@ -91,7 +91,7 @@ contaminate parsed unit data.
 
 ## CLI
 
-`scripts/plan_status.py` (also available via the `/kitty-plans` slash command):
+`scripts/plan_status.py` (also available via the `/chatons-plans` slash command):
 
 ```bash
 # Dashboard report (default subcommand).

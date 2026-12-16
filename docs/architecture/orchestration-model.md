@@ -1,13 +1,13 @@
 # Orchestration model — run boundaries, bundle handoff, dispatch paths
 
-This document describes how the `kitty` conductor orchestrates the Claude Code workflow
+This document describes how the `chatons` conductor orchestrates the Claude Code workflow
 pipeline. Codex and Hermes Agent load the same skills and MCP server and work inline.
 The Workflow and Task dispatch paths below are specific to Claude Code. In all three clients,
 the **main-loop orchestrator is the sole MCP client**.
 
 ## The conductor
 
-For the pipeline (`brainstorm → plan → work → review`, or `lfg` end-to-end), `kitty` is a
+For the pipeline (`brainstorm → plan → work → review`, or `lfg` end-to-end), `chatons` is a
 conductor, not a passive router. Each turn it:
 
 1. **Detects intent** and routes to the phase skill.
@@ -32,7 +32,7 @@ never a dispatched script or agent — performs:
 - litter/treat memory writes.
 
 Each dispatched fan-out is exactly **one** MCP-free batch. The conductor reconciles the
-results, performs the MCP-gated post-steps, then advances to the next boundary. `kitty-work`
+results, performs the MCP-gated post-steps, then advances to the next boundary. `chatons-work`
 is therefore a **main-loop loop of per-unit runs**, not one uninterrupted pipeline.
 
 ## Context Bundle handoff
@@ -69,10 +69,10 @@ that exhausts its retries raises a blocking gate rather than being omitted.
 ## Redundant entry gates
 
 Claude Code skills fire by description match, and slash-command invocation
-(`/kitty:kitty-work <plan>`) bypasses the conductor entirely. So each pipeline phase skill
-**self-checks its entry preconditions at the top of its body** independent of whether `kitty`
-ran (`kitty-work`: an approved plan via `plan_status`; `kitty-review`: a reviewable diff;
-`kitty-plan`: brainstorm output for net-new features; `kitty-brainstorm`: a topic to explore).
+(`/chatons:chatons-work <plan>`) bypasses the conductor entirely. So each pipeline phase skill
+**self-checks its entry preconditions at the top of its body** independent of whether `chatons`
+ran (`chatons-work`: an approved plan via `plan_status`; `chatons-review`: a reviewable diff;
+`chatons-plan`: brainstorm output for net-new features; `chatons-brainstorm`: a topic to explore).
 `scripts/validate_skills.py` asserts the `<!-- entry-self-check -->` sentinel is present in
 each gated skill.
 
@@ -86,7 +86,7 @@ checks the evidence for completed units, skips dropped units and resumes unfinis
 
 ## See also
 
-- `plugins/kitty/skills/kitty/references/bundle-format.md` — bundle layout + status envelope.
-- `plugins/kitty/skills/kitty/references/dispatch-policy.md` — the complexity-tiering rubric.
-- `plugins/kitty/skills/kitty/references/agent-output-contract.md` — the unified agent return.
+- `plugins/chatons/skills/chatons/references/bundle-format.md` — bundle layout + status envelope.
+- `plugins/chatons/skills/chatons/references/dispatch-policy.md` — the complexity-tiering rubric.
+- `plugins/chatons/skills/chatons/references/agent-output-contract.md` — the unified agent return.
 - `docs/architecture/repo-boundaries.md` — what ships in the wheel vs. repo-local tooling.
